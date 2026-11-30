@@ -341,10 +341,13 @@ test(
       .getByRole('row')
       .filter({ hasText: date })
       .filter({ hasText: time + ' –' });
-    for (let pageNo = 0; pageNo < 6 && !(await row.count()); pageNo++) {
+    // Wait for the table before paging: a reused dataset has more lessons than fit on the first page.
+    await teacher.page.locator('tbody tr').first().waitFor({ timeout: 20000 });
+    for (let pageNo = 0; pageNo < 12 && !(await row.count()); pageNo++) {
       const next = teacher.page.getByRole('button', { name: 'Next Page' });
       if (!(await next.isEnabled().catch(() => false))) break;
       await next.click();
+      await teacher.page.waitForTimeout(300);
     }
     await row.waitFor({ timeout: 20000 });
     await noErrorBanner(teacher.page, 'teacher schedule');
@@ -406,7 +409,10 @@ test(
     await page.getByRole('link', { name: 'AI Assistance', exact: true }).click();
     await page.getByRole('heading', { name: 'AI Assistance' }).waitFor();
     await page.waitForLoadState('networkidle');
+    // The page resumes the latest open conversation, which may be a preview-only one left by another check.
+    // The button appears only once that conversation has loaded, so wait for it instead of sampling it once.
     const fresh = page.getByRole('button', { name: 'New conversation' });
+    await fresh.waitFor({ state: 'visible', timeout: 8000 }).catch(() => undefined);
     if (await fresh.isVisible()) await fresh.click();
     const from = futureUtc(slots.assistant);
     const query = new URLSearchParams({

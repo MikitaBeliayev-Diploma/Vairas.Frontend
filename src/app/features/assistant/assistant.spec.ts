@@ -62,4 +62,35 @@ describe('AssistantPage confirmed lesson actions', () => {
     page.executionProfile.set('PreviewOnlyV1');
     expect(page.canExecute()).toBe(false);
   });
+  it('resumes an executable conversation for an administrator even when a newer preview-only one is open', async () => {
+    const history = vi.fn(() => Promise.resolve([]));
+    const page = setup({
+      sessions: () =>
+        Promise.resolve([
+          {
+            sessionId: 'newer-preview',
+            status: 'Open',
+            createdAt: '2026-12-02T10:00:00Z',
+            executionProfile: 'PreviewOnlyV1',
+          },
+          {
+            sessionId: 'older-executable',
+            status: 'Open',
+            createdAt: '2026-12-01T10:00:00Z',
+            executionProfile: 'ConfirmedLessonActionsV1',
+          },
+          {
+            sessionId: 'archived',
+            status: 'Archived',
+            createdAt: '2026-12-03T10:00:00Z',
+            executionProfile: 'ConfirmedLessonActionsV1',
+          },
+        ]),
+      history,
+    } as unknown as Partial<ChatApi>);
+    page.ngOnInit();
+    await vi.waitFor(() => expect(history).toHaveBeenCalled());
+    expect(history).toHaveBeenCalledWith('older-executable');
+    expect(page.canExecute()).toBe(true);
+  });
 });

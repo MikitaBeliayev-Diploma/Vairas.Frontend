@@ -62,9 +62,15 @@ export class AssistantPage implements OnInit {
     this.historyLoading.set(true);
     try {
       const sessions = await this.api.sessions();
-      const open = sessions
+      const latest = sessions
         .filter((x) => x.status === 'Open')
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      // An administrator continues in a conversation that can execute confirmed actions when one exists;
+      // resuming a preview-only one would silently take away the ability to confirm a change.
+      const open =
+        (this.auth.has('Administrator')
+          ? latest.find((x) => x.executionProfile === 'ConfirmedLessonActionsV1')
+          : undefined) ?? latest[0];
       if (!open || this.destroy.destroyed) return;
       this.sessionId = open.sessionId;
       this.executionProfile.set(open.executionProfile ?? '');
