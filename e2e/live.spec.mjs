@@ -331,8 +331,16 @@ test(
     await teacher.page
       .getByRole('button', { name: 'Scheduled', exact: true })
       .click({ timeout: 20000 });
-    const date = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Vilnius', day: 'numeric', month: 'short', year: 'numeric' }).format(bookingStart);
-    const row = teacher.page.getByRole('row').filter({ hasText: date }).filter({ hasText: time + ' –' });
+    const date = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/Vilnius',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    }).format(bookingStart);
+    const row = teacher.page
+      .getByRole('row')
+      .filter({ hasText: date })
+      .filter({ hasText: time + ' –' });
     for (let pageNo = 0; pageNo < 6 && !(await row.count()); pageNo++) {
       const next = teacher.page.getByRole('button', { name: 'Next Page' });
       if (!(await next.isEnabled().catch(() => false))) break;
@@ -495,8 +503,17 @@ test(
       .getByText('Approved', { exact: true })
       .first()
       .waitFor({ timeout: 30000 });
-    // The result must be performed after this decision; the form takes minute precision.
-    const performedAt = Math.ceil((Date.now() + 1000) / 60000) * 60000;
+    // The result must be performed after this decision; the form takes minute precision. Both instants are judged by
+    // the stack clock, which may differ from this machine's clock by seconds, so the minute is chosen on the stack clock
+    // (the Date header has one-second resolution, hence the two-second allowance).
+    const stackOffset = await (async () => {
+      const sent = Date.now();
+      const response = await teacher.page.request.get('https://localhost:4200/api/v1/users/me');
+      const stamped = Date.parse(response.headers()['date'] ?? '');
+      return Number.isFinite(stamped) ? stamped - sent : 0;
+    })();
+    const stackNow = () => Date.now() + stackOffset;
+    const performedAt = Math.ceil((stackNow() + 2000) / 60000) * 60000;
     assert.deepEqual(teacher.failures, []);
     await teacher.context.close();
 
@@ -546,7 +563,7 @@ test(
     );
     await rows.first().waitFor({ timeout: 30000 });
     const before = await rows.count();
-    const wait = performedAt + 1000 - Date.now();
+    const wait = performedAt + 2000 - stackNow();
     if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
     await teacher.page.getByLabel('Performed assessment').selectOption({ index: 1 });
     await teacher.page.getByLabel('Mark').fill('9');
@@ -622,6 +639,77 @@ test(
     await card.getByText(statement, { exact: false }).waitFor({ timeout: 30000 });
     await noErrorBanner(page, 'documents');
     await page.screenshot({ path: 'test-results/live-admin-declaration.png', fullPage: true });
+    assert.deepEqual(failures, []);
+    await context.close();
+  },
+);
+
+test(
+  'administrator prepares, reviews and confirms a schedule proposal (UC-01)',
+  { timeout: 240000 },
+  async (t) => {
+    // The scenario leaves a dedicated learner with outstanding training; once its request is confirmed
+    // there is no remaining demand, so a second run on the same dataset has nothing to plan.
+    if (!state.uilearnerStudentId || state.uiPlanningConfirmed) {
+      t.skip('no unplanned learner in this scenario dataset');
+      return;
+    }
+    await freshRateWindow();
+    const { context, page, failures } = await signIn('administrator');
+    await page.getByRole('link', { name: 'Schedule planning', exact: true }).click();
+    await page.getByRole('heading', { name: 'Schedule planning' }).waitFor();
+    const pick = async (name, option) => {
+      await page.locator('p-multiselect[formcontrolname="' + name + '"]').click();
+      const list = page.getByRole('listbox');
+      await (
+        option ? list.getByRole('option', { name: option }) : list.getByRole('option').first()
+      ).click();
+      await page.keyboard.press('Escape');
+    };
+    await pick('enrollmentIds', new RegExp('^Learner ' + state.uilearnerStudentId.slice(0, 8)));
+    await pick('teacherIds', new RegExp('^Teacher ' + state.participants.teacherId.slice(0, 8)));
+    await pick('vehicleIds');
+    const day = new Date(Date.now() + 50 * 86400000);
+    day.setUTCHours(8, 0, 0, 0);
+    const end = new Date(day.getTime() + 4 * 3600000);
+    await page.getByLabel('Window starts · Vilnius').fill(vilniusLocal(day));
+    await page.getByLabel('Window ends · Vilnius').fill(vilniusLocal(end));
+    await page.locator('#planning-period-start').fill(day.toISOString().slice(0, 10));
+    await page
+      .locator('#planning-period-end')
+      .fill(new Date(day.getTime() + 2 * 86400000).toISOString().slice(0, 10));
+    await page.getByRole('button', { name: 'Save draft', exact: true }).click();
+    await page.getByRole('button', { name: 'Submit scheduling request' }).click();
+    const generate = page.getByRole('button', { name: 'Generate proposal' });
+    const planned = page
+      .locator('main [role=alert]')
+      .filter({ hasText: /NO_REMAINING_TRAINING_DEMAND|no remaining/i });
+    await generate.or(planned).first().waitFor({ timeout: 30000 });
+    if (await planned.count()) {
+      // An earlier run on this dataset already confirmed this learner's whole programme.
+      await context.close();
+      t.skip('the dedicated learner has no remaining training demand');
+      return;
+    }
+    await generate.click();
+    await page.getByRole('heading', { name: 'Schedule proposal' }).waitFor({ timeout: 60000 });
+    // AC-017: preference satisfaction is reported apart from the mandatory rules.
+    await page
+      .getByTestId('preferences-met')
+      .or(page.getByTestId('preferences-unmet'))
+      .first()
+      .waitFor({ timeout: 20000 });
+    await page.screenshot({ path: 'test-results/live-admin-proposal.png', fullPage: true });
+    await page.getByRole('button', { name: 'Confirm schedule' }).click();
+    await page
+      .getByText(/Committed/)
+      .first()
+      .waitFor({ timeout: 60000 });
+    await noErrorBanner(page, 'planning');
+    await page.screenshot({
+      path: 'test-results/live-admin-planning-confirmed.png',
+      fullPage: true,
+    });
     assert.deepEqual(failures, []);
     await context.close();
   },
