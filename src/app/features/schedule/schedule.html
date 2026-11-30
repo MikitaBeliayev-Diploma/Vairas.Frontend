@@ -1,6 +1,10 @@
 ﻿<app-page-header
   heading="Schedule"
-  description="Your lessons and training commitments, in one place."
+  [description]="
+    auth.has('Administrator')
+      ? 'Every lesson of the school, in one place.'
+      : 'Your lessons and training commitments, in one place.'
+  "
 >
   @if (auth.has('Administrator')) {
     <p-button

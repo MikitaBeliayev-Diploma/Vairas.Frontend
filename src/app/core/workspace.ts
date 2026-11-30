@@ -56,7 +56,12 @@ export class WorkspaceStore {
       const now = new Date();
       const from = new Date(now.getTime() - PAST_DAYS * 86400000).toISOString();
       const to = new Date(now.getTime() + FUTURE_DAYS * 86400000).toISOString();
-      const result = await this.api.lessons(from, to);
+      // Administrators manage every lesson of the school; everyone else sees the lessons they take part in.
+      const school = this.session.session()?.schoolId;
+      const result =
+        school && this.session.has('Administrator')
+          ? await this.api.schoolLessons(school, from, to)
+          : await this.api.lessons(from, to);
       if (current()) this.raw.set([...result].sort((a, b) => a.startsAt.localeCompare(b.startsAt)));
     } catch {
       if (current()) this.failed.set(true);

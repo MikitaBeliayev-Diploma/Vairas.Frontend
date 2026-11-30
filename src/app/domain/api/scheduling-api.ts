@@ -24,6 +24,17 @@ export class SchedulingApi {
       '/api/v1/users/me/lessons?from=' + encodeURIComponent(from) + '&to=' + encodeURIComponent(to),
     );
   }
+  /** Every lesson of the school; Scheduling answers administrators only. */
+  schoolLessons(schoolId: string, from: string, to: string) {
+    return this.api.get<Lesson[]>(
+      '/api/v1/schools/' +
+        schoolId +
+        '/lessons?from=' +
+        encodeURIComponent(from) +
+        '&to=' +
+        encodeURIComponent(to),
+    );
+  }
   requests(offset = 0) {
     return this.api.get<RequestPage>('/api/v1/scheduling-requests?offset=' + offset + '&limit=20');
   }
