@@ -63,4 +63,34 @@ describe('ActionConfirmation', () => {
     f.componentInstance.confirm();
     expect(emit).not.toHaveBeenCalled();
   });
+  it('shows a theory lesson by its group, without a learner or a vehicle', () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ imports: [ActionConfirmation] });
+    const f = TestBed.createComponent(ActionConfirmation);
+    f.componentRef.setInput('preview', {
+      ...preview,
+      arguments: {
+        schoolId: 's',
+        branchId: 'b',
+        groupId: 'g1',
+        teacherId: 'teacher',
+        category: 'B',
+        startsAt: '2030-01-15T10:00:00Z',
+        endsAt: '2030-01-15T11:00:00Z',
+      },
+    });
+    f.componentRef.setInput('catalog', {
+      schools: [],
+      enrollments: [],
+      teachers: [],
+      vehicles: [],
+      groups: [{ id: 'g1', name: 'Evening group' }],
+    });
+    f.detectChanges();
+    const text = (f.nativeElement as HTMLElement).textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(text).toContain('Book a theory lesson');
+    expect(text).toContain('Evening group');
+    expect(text).not.toContain('Vehicle');
+    expect(text).not.toContain('Learner');
+  });
 });

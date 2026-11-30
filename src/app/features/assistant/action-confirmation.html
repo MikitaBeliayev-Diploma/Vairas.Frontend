@@ -2,9 +2,8 @@
   <div class="preview-heading">
     <span class="eyebrow">YOUR CONFIRMATION IS REQUIRED</span>
     <h3>
-      {{
-        preview().kind === 'Booking' ? 'Book a practical lesson' : 'Reschedule a practical lesson'
-      }}
+      {{ preview().kind === 'Booking' ? 'Book' : 'Reschedule' }} a
+      {{ theory() ? 'theory' : 'practical' }} lesson
     </h3>
     <p>No change is made until you confirm these exact details.</p>
   </div>
@@ -13,20 +12,29 @@
       <dt>School</dt>
       <dd>{{ school()?.name ?? 'Selected school' }}</dd>
     </div>
-    <div>
-      <dt>Learner</dt>
-      <dd>
-        {{ enrollment()?.name ?? 'Selected enrollment' }} · {{ preview().arguments.category }}
-      </dd>
-    </div>
+    @if (theory()) {
+      <div>
+        <dt>Group</dt>
+        <dd data-testid="preview-group">{{ group()?.name ?? 'Selected group' }}</dd>
+      </div>
+    } @else {
+      <div>
+        <dt>Learner</dt>
+        <dd>
+          {{ enrollment()?.name ?? 'Selected enrollment' }} · {{ preview().arguments.category }}
+        </dd>
+      </div>
+    }
     <div>
       <dt>Instructor</dt>
       <dd>{{ teacher()?.name ?? 'Selected instructor' }}</dd>
     </div>
-    <div>
-      <dt>Vehicle</dt>
-      <dd>{{ vehicle()?.label ?? 'Selected vehicle' }}</dd>
-    </div>
+    @if (!theory()) {
+      <div>
+        <dt>Vehicle</dt>
+        <dd>{{ vehicle()?.label ?? 'Selected vehicle' }}</dd>
+      </div>
+    }
     <div>
       <dt>Starts · Vilnius</dt>
       <dd>{{ preview().arguments.startsAt | schoolDate }}</dd>

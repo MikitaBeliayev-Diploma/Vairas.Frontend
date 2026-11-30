@@ -35,6 +35,14 @@ export class ActionConfirmation {
       (e) => e.enrollmentId === this.preview().arguments.enrollmentId,
     ),
   );
+  /** A theory lesson is booked for a group: it has no single learner and no vehicle. */
+  readonly groupId = computed(
+    () => (this.preview().arguments as { groupId?: string | null }).groupId ?? null,
+  );
+  readonly theory = computed(() => !!this.groupId());
+  readonly group = computed(() =>
+    (this.catalog()?.groups ?? []).find((g) => g.id === this.groupId()),
+  );
   readonly teacher = computed(() =>
     this.catalog()?.teachers.find((t) => t.id === this.preview().arguments.teacherId),
   );
