@@ -79,6 +79,8 @@ export interface ScheduleProposal {
     groupId: string | null;
   }[];
   issues: string[];
+  /** Soft preference rule codes the placements leave unsatisfied; absent on proposals saved before this was reported. */
+  unmetPreferences?: string[] | null;
 }
 
 export interface SchedulingOperation {

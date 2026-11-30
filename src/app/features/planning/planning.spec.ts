@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
-import { signal } from '@angular/core';
+import { NO_ERRORS_SCHEMA, signal } from '@angular/core';
 import { describe, it, expect, vi } from 'vitest';
 import { PlanningPage } from './planning';
 import { SchedulingApi } from '../../domain/api/scheduling-api';
@@ -8,9 +8,12 @@ import { SchoolAdminApi } from '../../domain/api/school-admin-api';
 import { SessionStore } from '../../core/session';
 import { WorkspaceStore } from '../../core/workspace';
 import { Feedback } from '../../core/feedback';
-import { SchedulingRequest } from '../../domain/models/scheduling-models';
+import { ScheduleProposal, SchedulingRequest } from '../../domain/models/scheduling-models';
+import { PageHeader } from '../../shared/page-header';
+import { Status } from '../../shared/status';
+import { SchoolDatePipe } from '../../shared/school-date';
 const id = '11111111-1111-4111-8111-111111111111';
-function setup() {
+function setup(render = false) {
   let resolve!: (value: SchedulingRequest) => void;
   const request = new Promise<SchedulingRequest>((r) => {
     resolve = r;
@@ -53,15 +56,27 @@ function setup() {
     imports: [PlanningPage],
     providers: [
       { provide: SchedulingApi, useValue: api },
-      { provide: SchoolAdminApi, useValue: {} },
-      { provide: SessionStore, useValue: { session: signal({ schoolId: 'school' }) } },
+      {
+        provide: SchoolAdminApi,
+        useValue: { planningInputs: vi.fn().mockResolvedValue(null) },
+      },
+      {
+        provide: SessionStore,
+        useValue: { session: signal({ schoolId: 'school' }), catalog: signal({}) },
+      },
       { provide: WorkspaceStore, useValue: workspace },
       { provide: Feedback, useValue: feedback },
     ],
   });
-  TestBed.overrideComponent(PlanningPage, { set: { template: '' } });
-  const page = TestBed.createComponent(PlanningPage).componentInstance;
-  return { page, api, resolve, feedback, workspace };
+  // The rendered variant keeps the real template and stubs only the form and PrimeNG elements.
+  TestBed.overrideComponent(PlanningPage, {
+    set: render
+      ? { imports: [PageHeader, Status, SchoolDatePipe], schemas: [NO_ERRORS_SCHEMA] }
+      : { template: '' },
+  });
+  const fixture = TestBed.createComponent(PlanningPage);
+  const page = fixture.componentInstance;
+  return { page, api, resolve, feedback, workspace, fixture };
 }
 const restored: SchedulingRequest = {
   requestId: id,
@@ -201,5 +216,50 @@ describe('Planning submission and confirmation', () => {
     await pending;
     expect(page.request()).toBeNull();
     expect(page.restoreError()).toContain('Could not open');
+  });
+});
+
+describe('Proposal preference outcome (AC-017)', () => {
+  const ready: ScheduleProposal = {
+    requestId: id,
+    revision: 1,
+    status: 'Ready',
+    lessons: [],
+    theoryLessons: [],
+    issues: [],
+  };
+  function shown(proposal: ScheduleProposal) {
+    const { page, fixture } = setup(true);
+    page.request.set({ ...restored, status: 'Ready' });
+    page.proposal.set(proposal);
+    fixture.detectChanges();
+    const element: HTMLElement = fixture.nativeElement;
+    return {
+      met: element.querySelector('[data-testid=preferences-met]'),
+      unmet: element.querySelector('[data-testid=preferences-unmet]'),
+    };
+  }
+  it('names the preferences a ready proposal could not satisfy', () => {
+    const { met, unmet } = shown({
+      ...ready,
+      unmetPreferences: ['PREFERRED_START', 'INSTRUCTOR_CONTINUITY'],
+    });
+    expect(met).toBeNull();
+    expect(unmet?.textContent).toContain('PREFERRED_START, INSTRUCTOR_CONTINUITY');
+    expect(unmet?.textContent).toContain('Mandatory legal and school rules');
+  });
+  it('confirms that every preference is satisfied when none is unmet', () => {
+    const { met, unmet } = shown({ ...ready, unmetPreferences: [] });
+    expect(unmet).toBeNull();
+    expect(met?.textContent).toContain('All school preferences are satisfied');
+  });
+  it('says nothing about preferences for an infeasible proposal or an older response', () => {
+    const infeasible = shown({ ...ready, status: 'Infeasible', unmetPreferences: ['X'] });
+    expect(infeasible.met).toBeNull();
+    expect(infeasible.unmet).toBeNull();
+    TestBed.resetTestingModule();
+    const legacy = shown(ready);
+    expect(legacy.met).toBeNull();
+    expect(legacy.unmet).toBeNull();
   });
 });

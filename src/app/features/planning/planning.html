@@ -94,7 +94,10 @@
     <section class="panel form-panel" aria-label="Missing planning inputs">
       <app-status value="Incomplete" />
       <h2>Preliminary planning checks</h2>
-      <p class="muted">School-owned gaps are shown below. Submission checks the selected draft period against current Scheduling and Learning requirements.</p>
+      <p class="muted">
+        School-owned gaps are shown below. Submission checks the selected draft period against
+        current Scheduling and Learning requirements.
+      </p>
       <ul class="requirement-list">
         @for (item of inputs.missingItems; track item) {
           <li>{{ item }}</li>
@@ -104,7 +107,9 @@
         @if (enrollment.missingItems.length) {
           <h3>{{ learnerName(enrollment.enrollmentId) }}</h3>
           <ul class="requirement-list">
-            @for (item of enrollment.missingItems; track item) { <li>{{ item }}</li> }
+            @for (item of enrollment.missingItems; track item) {
+              <li>{{ item }}</li>
+            }
           </ul>
         }
       }
@@ -176,6 +181,18 @@
       </div>
       @for (issue of proposal.issues; track issue) {
         <p class="feedback error">{{ issue }}</p>
+      }
+      @if (proposal.status === 'Ready' && proposal.unmetPreferences; as unmet) {
+        @if (unmet.length) {
+          <p class="feedback" data-testid="preferences-unmet">
+            Preferences not satisfied: {{ unmet.join(', ') }}. Mandatory legal and school rules are
+            all satisfied.
+          </p>
+        } @else {
+          <p class="feedback success" data-testid="preferences-met">
+            All school preferences are satisfied.
+          </p>
+        }
       }
       @for (lesson of proposal.theoryLessons; track lesson.startsAt + lesson.groupId) {
         <article class="proposal-card">
