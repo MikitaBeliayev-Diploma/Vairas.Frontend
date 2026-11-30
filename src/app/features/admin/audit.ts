@@ -89,7 +89,10 @@ import { Mutations, Resource, shortId } from '../../shared/resource';
       <div class="panel-header">
         <div>
           <h2>Assistant audit</h2>
-          <p class="muted">Outcomes of AI-assisted lesson actions after human confirmation.</p>
+          <p class="muted">
+            Every lesson action prepared through the assistant: who requested it, who confirmed it
+            and how it ended.
+          </p>
         </div>
         <p-button label="Refresh" [text]="true" (onClick)="audit.load()" />
       </div>
@@ -102,17 +105,35 @@ import { Mutations, Resource, shortId } from '../../shared/resource';
         <p-table [value]="sortedAudit()" [paginator]="sortedAudit().length > 15" [rows]="15">
           <ng-template #header>
             <tr>
-              <th>Recorded</th>
+              <th>Requested</th>
+              <th>Requested by</th>
+              <th>Channel</th>
               <th>Tool</th>
+              <th>Confirmation</th>
               <th>Outcome</th>
               <th>Operation</th>
             </tr>
           </ng-template>
           <ng-template #body let-a>
             <tr>
-              <td>{{ a.recordedAt | schoolDate }}</td>
+              <td>{{ a.requestedAt | schoolDate }}</td>
+              <td>User {{ shortId(a.actorUserId) }}</td>
+              <td>{{ a.channel === 'MCP' ? 'AI assistant' : a.channel }}</td>
               <td>{{ a.tool }}</td>
-              <td><app-status [value]="a.outcome" /></td>
+              <td>
+                @if (a.confirmedAt) {
+                  {{ a.confirmedAt | schoolDate
+                  }}<small>by user {{ shortId(a.confirmedByUserId) }}</small>
+                } @else {
+                  <span class="muted">Not confirmed</span>
+                }
+              </td>
+              <td>
+                <app-status [value]="a.outcome" />
+                @if (a.errorCode) {
+                  <small>{{ a.errorCode }}</small>
+                }
+              </td>
               <td>
                 <code>{{ a.operationId }}</code>
               </td>
@@ -120,7 +141,7 @@ import { Mutations, Resource, shortId } from '../../shared/resource';
           </ng-template>
           <ng-template #emptymessage>
             <tr>
-              <td colspan="4">No assistant actions recorded.</td>
+              <td colspan="7">No assistant actions recorded.</td>
             </tr>
           </ng-template>
         </p-table>

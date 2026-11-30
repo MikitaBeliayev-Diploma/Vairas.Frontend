@@ -27,6 +27,14 @@ export interface AssistantAuditEntry {
   tool: string;
   outcome: string;
   recordedAt: string;
+  /** US-020: who requested the write, through which channel, and who confirmed it. */
+  actorUserId: string;
+  channel: string;
+  requestDigest?: string | null;
+  requestedAt: string;
+  confirmedByUserId?: string | null;
+  confirmedAt?: string | null;
+  errorCode?: string | null;
 }
 
 export interface ChatSessionInfo {
