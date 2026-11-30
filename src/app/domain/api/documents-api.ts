@@ -60,7 +60,8 @@ export class DocumentsApi {
       .then((x) => ({
         sourceSnapshotVersion: 'evidence-' + x.snapshotId + '-' + x.dependencyRevision,
         status: x.status,
-        issues: (x.checks ?? []).filter((c) => c.outcome !== 'Passed').map((c) => c.explanation),
+        // Learning Tracking reports Satisfied / Unsatisfied / Unverified; only the open ones are issues.
+        issues: (x.checks ?? []).filter((c) => c.outcome !== 'Satisfied').map((c) => c.explanation),
       }));
   }
   generate(

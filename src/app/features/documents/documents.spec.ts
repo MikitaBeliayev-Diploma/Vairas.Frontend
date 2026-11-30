@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DocumentsPage } from './documents';
 import { DocumentsApi } from '../../domain/api/documents-api';
 import { SessionStore } from '../../core/session';
@@ -50,9 +50,10 @@ function setup() {
     ],
   });
   TestBed.overrideComponent(DocumentsPage, { set: { template: '' } });
-  const page = TestBed.createComponent(DocumentsPage).componentInstance;
+  const fixture = TestBed.createComponent(DocumentsPage);
+  const page = fixture.componentInstance;
   page.enrollmentId.set('e');
-  return { page, api, feedback, admin };
+  return { page, api, feedback, admin, fixture };
 }
 describe('Document generation and version actions', () => {
   it('ignores stale lists when changing enrollment and handles failed reads', async () => {
@@ -138,5 +139,70 @@ describe('Document generation and version actions', () => {
     expect(api.download).toHaveBeenCalledWith(doc, 'pdf', 'v2');
     expect(feedback.fail).toHaveBeenCalled();
     expect(page.busy()).toBe(false);
+  });
+});
+describe('Publication settles asynchronously', () => {
+  const undecided: DocumentView = {
+    ...doc,
+    versions: [{ ...version, state: 'Indeterminate' }],
+  };
+  afterEach(() => vi.useRealTimers());
+  /** Runs the initial load first, so a scheduled first render cannot restart loading in the middle of the wait. */
+  async function published() {
+    vi.useFakeTimers();
+    const context = setup();
+    context.fixture.detectChanges();
+    await vi.advanceTimersByTimeAsync(0);
+    context.api.list.mockClear();
+    context.page.documents.set([undecided]);
+    return context;
+  }
+  it('re-reads the list until the evidence owner decides the published version', async () => {
+    const { page, api, feedback } = await published();
+    api.list.mockResolvedValueOnce([undecided]).mockResolvedValueOnce([doc]);
+    const settled = page.settlePublication();
+    await vi.advanceTimersByTimeAsync(400);
+    expect(api.list).toHaveBeenCalledTimes(1);
+    expect(page.documents()).toEqual([undecided]);
+    await vi.advanceTimersByTimeAsync(800);
+    await settled;
+    expect(api.list).toHaveBeenCalledTimes(2);
+    expect(api.list).toHaveBeenLastCalledWith('e');
+    expect(page.documents()).toEqual([doc]);
+    expect(feedback.fail).not.toHaveBeenCalled();
+  });
+  it('does not poll when nothing is undecided', async () => {
+    const { page, api, feedback } = setup();
+    page.documents.set([doc]);
+    await page.settlePublication();
+    expect(api.list).not.toHaveBeenCalled();
+    expect(feedback.fail).not.toHaveBeenCalled();
+  });
+  it('tells the user when the decision is still pending after the wait', async () => {
+    const { page, api, feedback } = await published();
+    api.list.mockResolvedValue([undecided]);
+    const settled = page.settlePublication();
+    await vi.advanceTimersByTimeAsync(60_000);
+    await settled;
+    expect(api.list).toHaveBeenCalledTimes(14);
+    expect(feedback.fail).toHaveBeenCalledWith(expect.stringContaining('still being verified'));
+  });
+  it('stops quietly on a failed read and ignores a result for another enrollment', async () => {
+    const { page, api, feedback } = await published();
+    api.list.mockRejectedValueOnce(new Error('Network'));
+    const failed = page.settlePublication();
+    await vi.advanceTimersByTimeAsync(400);
+    await failed;
+    expect(page.documents()).toEqual([undecided]);
+    expect(feedback.fail).not.toHaveBeenCalled();
+    api.list.mockClear();
+    const stale = page.settlePublication();
+    page.enrollmentId.set('other');
+    api.list.mockResolvedValueOnce([]);
+    await page.load();
+    await vi.advanceTimersByTimeAsync(400);
+    await stale;
+    expect(api.list).toHaveBeenCalledTimes(1);
+    expect(page.documents()).toEqual([]);
   });
 });

@@ -143,6 +143,32 @@ export class DocumentsPage implements OnInit {
       if (!this.destroy.destroyed) this.busy.set(false);
     }
   }
+  /**
+   * Publishing as ready is decided asynchronously by the evidence owner: the version stays Indeterminate until
+   * Document Management records PublishedReady or rejects it. Re-reads the list with backoff (about half a minute)
+   * until no version is left undecided, without clearing what is on screen.
+   */
+  async settlePublication() {
+    const undecided = () =>
+      this.documents().some((d) => d.versions?.some((v) => v.state === 'Indeterminate'));
+    const generation = this.generation;
+    const enrollment = this.enrollmentId();
+    for (let attempt = 0; attempt < 14 && undecided(); attempt++) {
+      await new Promise((resolve) =>
+        setTimeout(resolve, Math.min(400 * 2 ** Math.min(attempt, 3), 3000)),
+      );
+      if (this.destroy.destroyed || generation !== this.generation) return;
+      try {
+        const documents = await this.api.list(enrollment);
+        if (this.destroy.destroyed || generation !== this.generation) return;
+        this.documents.set(documents);
+      } catch {
+        return; /* The interceptor reports details; Reload still shows the decided state. */
+      }
+    }
+    if (undecided())
+      this.feedback.fail('Publication is still being verified. Reload the page in a moment.');
+  }
   /** AC-080: Administrators may declare manual external reporting for a published-ready report. */
   canDeclare(document: DocumentView, version: DocumentVersion) {
     return this.auth.has('Administrator') && declarableVersion(document, version);
@@ -183,6 +209,7 @@ export class DocumentsPage implements OnInit {
       this.commandTarget.set(null);
       this.feedback.done('Document ' + target.command + ' recorded.');
       await this.load();
+      await this.settlePublication();
     } catch {
       /* Interceptor reports details. */
     } finally {
