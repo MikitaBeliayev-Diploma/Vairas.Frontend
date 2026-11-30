@@ -6,7 +6,6 @@ Vairas is an Angular single-page application for driving-school staff and studen
 
 Prerequisites: Node.js 22.12+ (or 24), npm 11.21.3, Docker Desktop and .NET 10 SDK. For reproducible installation use `npx --yes npm@11.21.3 ci`.
 
-
 Start the local backend stack and synthetic integration scenarios:
 
 ```powershell
