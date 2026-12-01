@@ -67,3 +67,49 @@ describe('Assistant audit (US-020)', () => {
     expect(text).toContain('PREVIEW_NOT_EXECUTABLE');
   });
 });
+
+describe('Assistant audit filter and paging (AC-052)', () => {
+  it('asks the server for the chosen outcome and for the page before the oldest entry', async () => {
+    const full = Array.from({ length: 100 }, (_, i) => ({
+      ...entry,
+      operationId: 'op-' + i,
+      requestedAt: '2026-11-' + String(10 + (i % 20)).padStart(2, '0') + 'T08:00:00Z',
+    }));
+    const audit = vi.fn().mockResolvedValue(full);
+    TestBed.configureTestingModule({
+      imports: [AuditPage],
+      providers: [
+        { provide: ChatApi, useValue: { audit } },
+        { provide: LessonAdminApi, useValue: { lessonReviews: vi.fn().mockResolvedValue([]) } },
+        { provide: SchoolAdminApi, useValue: { membershipReviews: vi.fn().mockResolvedValue([]) } },
+        {
+          provide: SessionStore,
+          useValue: { session: signal({ schoolId: 'school' }), catalog: signal(null) },
+        },
+      ],
+    });
+    const component = TestBed.createComponent(AuditPage).componentInstance;
+    component.outcome.set('Rejected');
+    component.operation.set('not-an-id');
+    component.reload();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(audit).toHaveBeenLastCalledWith('school', {
+      outcome: 'Rejected',
+      tool: '',
+      operationId: '',
+    });
+    expect(component.more()).toBe(true);
+    audit.mockResolvedValue([
+      { ...entry, operationId: 'older', requestedAt: '2026-10-01T08:00:00Z' },
+    ]);
+    await component.older();
+    expect(audit).toHaveBeenLastCalledWith(
+      'school',
+      expect.objectContaining({ outcome: 'Rejected', before: '2026-11-10T08:00:00Z' }),
+    );
+    expect(component.audit.value()).toHaveLength(101);
+    expect(component.more()).toBe(false);
+    expect(component.reason('IDENTITY_AMBIGUOUS')).toBe('Identity ambiguous');
+    expect(component.explain('RESOURCE_UNAVAILABLE')).not.toBe('RESOURCE_UNAVAILABLE');
+  });
+});
