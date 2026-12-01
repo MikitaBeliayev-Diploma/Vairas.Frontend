@@ -203,12 +203,7 @@ export class PlanningPage implements OnInit {
     });
   }
   async submit() {
-    if (
-      !this.request() ||
-      this.request()?.status !== 'Draft' ||
-      this.request()?.missingItems.length
-    )
-      return;
+    if (!this.request() || this.request()?.status !== 'Draft' || this.blocked()) return;
     await this.perform(async () => {
       this.request.set(await this.api.submit(this.request()!));
       await this.loadRequests();
@@ -275,6 +270,13 @@ export class PlanningPage implements OnInit {
         this.feedback.done('Schedule confirmed. Lessons are now reserved.');
       }
     });
+  }
+  /**
+   * A missing input blocks submission. A problem an owner named when the draft was saved ("Planning:…") does not: it may
+   * have been corrected since, and the server asks the owners again on submission.
+   */
+  blocked() {
+    return (this.request()?.missingItems ?? []).some((item) => !item.startsWith('Planning:'));
   }
   /** A proposal issue in words (US-005); an unknown code is shown as it is. */
   explain(code: string) {

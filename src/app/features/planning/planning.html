@@ -145,9 +145,14 @@
         </ul>
         <div class="action-bar">
           <p>Saved revision {{ request()!.revision }} · submission freezes these inputs.</p>
+          @if (!blocked() && request()!.missingItems.length) {
+            <p class="muted">
+              The problems above were named when the draft was saved. Submission checks them again.
+            </p>
+          }
           <p-button
             label="Submit scheduling request"
-            [disabled]="!!request()!.missingItems.length"
+            [disabled]="blocked()"
             [loading]="busy()"
             (onClick)="submit()"
           />

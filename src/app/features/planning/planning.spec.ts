@@ -170,6 +170,16 @@ describe('Planning submission and confirmation', () => {
     page.request.set({ ...restored, missingItems: ['vehicles'] });
     await page.submit();
     expect(api.submit).not.toHaveBeenCalled();
+    // A problem an owner named at save time is advice: the server asks again, so the draft may be submitted.
+    page.request.set({
+      ...restored,
+      status: 'Draft',
+      missingItems: ['Planning:CHECK_UNAVAILABLE'],
+    });
+    expect(page.blocked()).toBe(false);
+    await page.submit();
+    expect(api.submit).toHaveBeenCalledTimes(1);
+    api.submit.mockClear();
     page.request.set({ ...restored, status: 'Submitted' });
     api.proposal.mockResolvedValueOnce({
       requestId: id,
