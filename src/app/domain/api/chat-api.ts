@@ -104,7 +104,13 @@ export class ChatApi {
   /** AC-052: one page of the audit, optionally narrowed; `before` asks for the entries requested earlier. */
   audit(
     schoolId: string,
-    filter: { outcome?: string; tool?: string; operationId?: string; before?: string } = {},
+    filter: {
+      outcome?: string;
+      tool?: string;
+      operationId?: string;
+      before?: string;
+      beforeOperationId?: string;
+    } = {},
   ) {
     const query = Object.entries(filter)
       .filter(([, value]) => !!value)

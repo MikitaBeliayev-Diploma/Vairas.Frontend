@@ -8,8 +8,22 @@ export interface NotificationTemplate {
   subjectTemplate: string;
   bodyTemplate: string;
   status: 'Active' | 'Archived';
+  /** All, Student or Teacher: who receives this wording. */
+  audience?: string;
   revision: number;
   updatedAt: string;
+}
+
+/** One prepared notification and its delivery state; no text and no address. */
+export interface NotificationDeliveryItem {
+  notificationId: string;
+  type: string;
+  recipientUserId: string;
+  status: string;
+  attemptCount: number;
+  scheduledAt: string;
+  sentAt?: string | null;
+  failureCode?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -21,9 +35,14 @@ export class NotificationsApi {
   templates(schoolId: string) {
     return this.api.get<NotificationTemplate[]>(this.base(schoolId));
   }
+  deliveries(schoolId: string) {
+    return this.api.get<NotificationDeliveryItem[]>(
+      '/api/v1/schools/' + schoolId + '/notifications?limit=50',
+    );
+  }
   create(
     schoolId: string,
-    input: { type: string; subjectTemplate: string; bodyTemplate: string },
+    input: { type: string; subjectTemplate: string; bodyTemplate: string; audience?: string },
     key: string,
   ) {
     return this.api.send<unknown>('POST', this.base(schoolId), input, key);

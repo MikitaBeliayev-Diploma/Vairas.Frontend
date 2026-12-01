@@ -34,16 +34,43 @@ async function page(api: Record<string, unknown>) {
 
 describe('Notification texts (US-011, AC-027)', () => {
   it('shows the school text where one exists and the standard text elsewhere', async () => {
-    const fixture = await page({ templates: vi.fn().mockResolvedValue([template]) });
+    const fixture = await page({
+      templates: vi
+        .fn()
+        .mockResolvedValue([
+          template,
+          {
+            ...template,
+            templateId: 't2',
+            audience: 'Teacher',
+            subjectTemplate: 'To the instructor',
+          },
+        ]),
+      deliveries: vi.fn().mockResolvedValue([
+        {
+          notificationId: 'n1',
+          type: 'LessonCancelled',
+          recipientUserId: 'aaaaaaaa-0000-0000-0000-000000000000',
+          status: 'Sent',
+          attemptCount: 1,
+          scheduledAt: '2026-12-01T09:00:00Z',
+          sentAt: '2026-12-01T09:00:05Z',
+        },
+      ]),
+    });
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Lesson cancelled by the school');
     expect(text).toContain('revision 3');
+    expect(text).toContain('Instructors: To the instructor');
+    expect(text).toContain('attempts 1');
+    expect(text).toContain('Sent');
     expect(text.match(/Standard text/g)?.length).toBe(5);
   });
 
   it('updates the existing text with its revision and creates a missing one', async () => {
     const api = {
       templates: vi.fn().mockResolvedValue([template]),
+      deliveries: vi.fn().mockResolvedValue([]),
       update: vi.fn().mockResolvedValue({}),
       create: vi.fn().mockResolvedValue({}),
     };
@@ -51,19 +78,23 @@ describe('Notification texts (US-011, AC-027)', () => {
     const component = fixture.componentInstance;
     component.edit('LessonCancelled');
     component.form.patchValue({ subjectTemplate: 'Changed' });
-    await component.save('LessonCancelled');
+    await component.save('LessonCancelled|All');
     expect(api.update).toHaveBeenCalledWith(
       'school',
       template,
       { subjectTemplate: 'Changed', bodyTemplate: '{{schoolName}}: {{appLink}}' },
       expect.any(String),
     );
-    component.edit('LessonReminder');
+    component.edit('LessonReminder', 'Teacher');
     component.form.patchValue({ subjectTemplate: 'Reminder' });
-    await component.save('LessonReminder');
+    await component.save('LessonReminder|Teacher');
     expect(api.create).toHaveBeenCalledWith(
       'school',
-      expect.objectContaining({ type: 'LessonReminder', subjectTemplate: 'Reminder' }),
+      expect.objectContaining({
+        type: 'LessonReminder',
+        audience: 'Teacher',
+        subjectTemplate: 'Reminder',
+      }),
       expect.any(String),
     );
   });

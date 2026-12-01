@@ -297,12 +297,16 @@ export class AuditPage implements OnInit {
   }
   /** AC-052: the page before the oldest entry shown. */
   async older() {
-    const oldest = this.audit
-      .value()
-      .reduce((min, a) => (a.requestedAt < min ? a.requestedAt : min), '9');
+    // The server returns newest first, so the last row received is the page boundary.
+    const last = this.audit.value().at(-1);
+    if (!last) return;
     this.loadingMore.set(true);
     try {
-      const rows = await this.chat.audit(this.schoolId(), { ...this.filter(), before: oldest });
+      const rows = await this.chat.audit(this.schoolId(), {
+        ...this.filter(),
+        before: last.requestedAt,
+        beforeOperationId: last.operationId,
+      });
       this.more.set(rows.length === 100);
       this.audit.value.set([...this.audit.value(), ...rows]);
     } catch {

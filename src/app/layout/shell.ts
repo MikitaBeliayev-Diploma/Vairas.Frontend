@@ -67,7 +67,7 @@ export class Shell {
       icon: 'plan',
       permission: 'SchoolRuleOwner',
     },
-    { path: '/admin/notifications', label: 'Notification texts', icon: 'document' },
+    { path: '/admin/notifications', label: 'Notifications', icon: 'document' },
     { path: '/admin/audit', label: 'Reviews & audit', icon: 'check' },
   ];
   focusMain(event: Event) {

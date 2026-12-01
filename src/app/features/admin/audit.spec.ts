@@ -105,7 +105,11 @@ describe('Assistant audit filter and paging (AC-052)', () => {
     await component.older();
     expect(audit).toHaveBeenLastCalledWith(
       'school',
-      expect.objectContaining({ outcome: 'Rejected', before: '2026-11-10T08:00:00Z' }),
+      expect.objectContaining({
+        outcome: 'Rejected',
+        before: full[99].requestedAt,
+        beforeOperationId: 'op-99',
+      }),
     );
     expect(component.audit.value()).toHaveLength(101);
     expect(component.more()).toBe(false);
