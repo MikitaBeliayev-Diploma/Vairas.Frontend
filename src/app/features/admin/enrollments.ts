@@ -1,3 +1,4 @@
+import { PlanningGapPipe } from '../../shared/planning-gap';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -35,6 +36,7 @@ interface EnrollmentData {
 /** US-001 / US-002 / US-003: enrollments, group and programme assignment, planning inputs. */
 @Component({
   imports: [
+    PlanningGapPipe,
     FormsModule,
     ReactiveFormsModule,
     RouterLink,

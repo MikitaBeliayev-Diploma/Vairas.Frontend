@@ -1,3 +1,4 @@
+import { PlanningGapPipe } from '../../shared/planning-gap';
 import { RequestListItem } from '../../domain/models/scheduling-models';
 import { WorkspaceStore } from '../../core/workspace';
 import {
@@ -29,7 +30,15 @@ import { isUuid } from '../../shared/resource';
 import { HttpErrorResponse } from '@angular/common/http';
 import { outcomeUnknown } from '../../core/problem-messages';
 @Component({
-  imports: [ButtonModule, PageHeader, Status, SchoolDatePipe, PlanningForm, RouterLink],
+  imports: [
+    PlanningGapPipe,
+    ButtonModule,
+    PageHeader,
+    Status,
+    SchoolDatePipe,
+    PlanningForm,
+    RouterLink,
+  ],
   templateUrl: './planning.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

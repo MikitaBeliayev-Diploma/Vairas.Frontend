@@ -95,12 +95,12 @@
       <app-status value="Incomplete" />
       <h2>Preliminary planning checks</h2>
       <p class="muted">
-        School-owned gaps are shown below. Submission checks the selected draft period against
-        current Scheduling and Learning requirements.
+        Gaps in the school’s own data are shown below. What Scheduling and Learning Tracking say
+        about a particular draft is listed with that draft after it is saved.
       </p>
       <ul class="requirement-list">
         @for (item of inputs.missingItems; track item) {
-          <li>{{ item }}</li>
+          <li>{{ item | planningGap }}</li>
         }
       </ul>
       @for (enrollment of inputs.enrollments ?? []; track enrollment.enrollmentId) {
@@ -108,7 +108,7 @@
           <h3>{{ learnerName(enrollment.enrollmentId) }}</h3>
           <ul class="requirement-list">
             @for (item of enrollment.missingItems; track item) {
-              <li>{{ item }}</li>
+              <li>{{ item | planningGap }}</li>
             }
           </ul>
         }
@@ -140,7 +140,7 @@
       @if (request()) {
         <ul class="requirement-list">
           @for (item of request()!.missingItems; track item) {
-            <li>Missing input: {{ item }}</li>
+            <li>{{ item | planningGap }}</li>
           }
         </ul>
         <div class="action-bar">
