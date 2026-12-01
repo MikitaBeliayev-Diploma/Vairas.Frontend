@@ -21,6 +21,7 @@ import { AsyncState } from '../../shared/async-state';
 import { Status } from '../../shared/status';
 import { SchoolDatePipe } from '../../shared/school-date';
 import { Mutations, Resource, shortId } from '../../shared/resource';
+import { problemMessages } from '../../core/problem-messages';
 
 /** US-020 assistant audit, plus lesson and membership reviews raised by background processes. */
 @Component({
@@ -94,7 +95,48 @@ import { Mutations, Resource, shortId } from '../../shared/resource';
             and how it ended.
           </p>
         </div>
-        <p-button label="Refresh" [text]="true" (onClick)="audit.load()" />
+        <p-button label="Refresh" [text]="true" (onClick)="reload()" />
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="audit-outcome">Outcome</label
+          ><select
+            id="audit-outcome"
+            class="native-select"
+            [ngModel]="outcome()"
+            (ngModelChange)="outcome.set($event); reload()"
+          >
+            <option value="">Any outcome</option>
+            @for (o of outcomes; track o) {
+              <option [value]="o">{{ o }}</option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label for="audit-tool">Action</label
+          ><select
+            id="audit-tool"
+            class="native-select"
+            [ngModel]="tool()"
+            (ngModelChange)="tool.set($event); reload()"
+          >
+            <option value="">Any action</option>
+            <option value="preview_lesson_booking">Lesson booking</option>
+            <option value="preview_lesson_rescheduling">Lesson rescheduling</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="audit-operation">Operation ID</label
+          ><input
+            pInputText
+            id="audit-operation"
+            placeholder="One attempt"
+            [ngModel]="operation()"
+            (ngModelChange)="operation.set($event)"
+            (keyup.enter)="reload()"
+            (blur)="reload()"
+          />
+        </div>
       </div>
       <app-async-state
         [loading]="audit.loading()"
@@ -136,8 +178,41 @@ import { Mutations, Resource, shortId } from '../../shared/resource';
               </td>
               <td>
                 <code>{{ a.operationId }}</code>
+                <p-button
+                  [label]="opened() === a.operationId ? 'Hide' : 'Details'"
+                  size="small"
+                  [text]="true"
+                  (onClick)="opened.set(opened() === a.operationId ? '' : a.operationId)"
+                />
               </td>
             </tr>
+            @if (opened() === a.operationId) {
+              <tr>
+                <td colspan="7">
+                  <dl class="detail-list">
+                    <dt>Requested</dt>
+                    <dd>{{ a.requestedAt | schoolDate }} by user {{ a.actorUserId }}</dd>
+                    <dt>Request fingerprint</dt>
+                    <dd>
+                      <code>{{ a.requestDigest ?? 'not recorded' }}</code>
+                    </dd>
+                    <dt>Confirmation</dt>
+                    <dd>
+                      @if (a.confirmedAt) {
+                        {{ a.confirmedAt | schoolDate }} by user {{ a.confirmedByUserId }}
+                      } @else {
+                        Not confirmed
+                      }
+                    </dd>
+                    <dt>Outcome</dt>
+                    <dd>
+                      {{ a.outcome }}{{ a.errorCode ? ' — ' + explain(a.errorCode) : '' }}, recorded
+                      {{ a.recordedAt | schoolDate }}
+                    </dd>
+                  </dl>
+                </td>
+              </tr>
+            }
           </ng-template>
           <ng-template #emptymessage>
             <tr>
@@ -145,6 +220,14 @@ import { Mutations, Resource, shortId } from '../../shared/resource';
             </tr>
           </ng-template>
         </p-table>
+        @if (more()) {
+          <p-button
+            label="Load older entries"
+            [text]="true"
+            [disabled]="loadingMore()"
+            (onClick)="older()"
+          />
+        }
       }
     </section>
   `,
@@ -157,7 +240,64 @@ export class AuditPage implements OnInit {
   readonly m = new Mutations();
   readonly shortId = shortId;
   private readonly schoolId = computed(() => this.auth.session()?.schoolId ?? '');
-  readonly audit = new Resource<AssistantAuditEntry[]>([], () => this.chat.audit(this.schoolId()));
+  readonly outcomes = [
+    'AwaitingConfirmation',
+    'Confirmed',
+    'Executing',
+    'Succeeded',
+    'Rejected',
+    'Failed',
+    'Unknown',
+    'Expired',
+    'Cancelled',
+  ];
+  readonly outcome = signal('');
+  readonly tool = signal('');
+  readonly operation = signal('');
+  /** The attempt whose full record is shown. */
+  readonly opened = signal('');
+  /** A full page came back, so earlier entries may exist. */
+  readonly more = signal(false);
+  readonly loadingMore = signal(false);
+  private applied = '';
+  private filter() {
+    const operation = this.operation().trim();
+    return {
+      outcome: this.outcome(),
+      tool: this.tool(),
+      operationId: /^[0-9a-f-]{36}$/i.test(operation) ? operation : '',
+    };
+  }
+  readonly audit = new Resource<AssistantAuditEntry[]>([], async () => {
+    const rows = await this.chat.audit(this.schoolId(), this.filter());
+    this.more.set(rows.length === 100);
+    return rows;
+  });
+  explain(code: string) {
+    return problemMessages[code] ?? code;
+  }
+  reload() {
+    const next = JSON.stringify(this.filter());
+    if (next === this.applied && this.audit.value().length) return;
+    this.applied = next;
+    void this.audit.load();
+  }
+  /** AC-052: the page before the oldest entry shown. */
+  async older() {
+    const oldest = this.audit
+      .value()
+      .reduce((min, a) => (a.requestedAt < min ? a.requestedAt : min), '9');
+    this.loadingMore.set(true);
+    try {
+      const rows = await this.chat.audit(this.schoolId(), { ...this.filter(), before: oldest });
+      this.more.set(rows.length === 100);
+      this.audit.value.set([...this.audit.value(), ...rows]);
+    } catch {
+      this.more.set(true);
+    } finally {
+      this.loadingMore.set(false);
+    }
+  }
   readonly reviews = new Resource<(ReviewItem & { source: 'lesson' | 'membership' })[]>(
     [],
     async () => {

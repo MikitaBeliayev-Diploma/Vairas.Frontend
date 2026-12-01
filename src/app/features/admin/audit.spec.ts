@@ -37,6 +37,8 @@ async function render(audit: unknown[]) {
   const fixture = TestBed.createComponent(AuditPage);
   fixture.detectChanges();
   await fixture.whenStable();
+  await new Promise((resolve) => setTimeout(resolve));
+  await fixture.whenStable();
   fixture.detectChanges();
   return (fixture.nativeElement as HTMLElement).textContent?.replace(/\s+/g, ' ') ?? '';
 }

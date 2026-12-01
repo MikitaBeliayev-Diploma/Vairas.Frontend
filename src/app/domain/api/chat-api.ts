@@ -101,9 +101,17 @@ export class ChatApi {
       )
       .then(receiptToOperation);
   }
-  audit(schoolId: string) {
+  /** AC-052: one page of the audit, optionally narrowed; `before` asks for the entries requested earlier. */
+  audit(
+    schoolId: string,
+    filter: { outcome?: string; tool?: string; operationId?: string; before?: string } = {},
+  ) {
+    const query = Object.entries(filter)
+      .filter(([, value]) => !!value)
+      .map(([key, value]) => '&' + key + '=' + encodeURIComponent(value))
+      .join('');
     return this.api.get<AssistantAuditEntry[]>(
-      '/api/v1/schools/' + schoolId + '/assistant-audit?limit=100',
+      '/api/v1/schools/' + schoolId + '/assistant-audit?limit=100' + query,
     );
   }
 }
