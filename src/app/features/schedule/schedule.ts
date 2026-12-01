@@ -16,7 +16,12 @@ import { SessionStore } from '../../core/session';
 import { WorkspaceStore } from '../../core/workspace';
 import { SchedulingApi } from '../../domain/api/scheduling-api';
 import { Feedback } from '../../core/feedback';
-import { Booking, Lesson, SchedulingOperation } from '../../domain/models/scheduling-models';
+import {
+  Booking,
+  Lesson,
+  LessonChange,
+  SchedulingOperation,
+} from '../../domain/models/scheduling-models';
 import { PageHeader } from '../../shared/page-header';
 import { Status } from '../../shared/status';
 import { AsyncState } from '../../shared/async-state';
@@ -68,6 +73,8 @@ export class SchedulePage implements OnInit {
   readonly status = signal('All');
   readonly dialog = signal(false);
   readonly selected = signal<Lesson | null>(null);
+  /** Earlier states of the selected lesson (AC-021); empty for a lesson that was never changed. */
+  readonly history = signal<LessonChange[]>([]);
   readonly action = signal<'reschedule' | 'cancel' | 'complete' | 'correct'>('reschedule');
   readonly busy = signal(false);
   readonly localError = signal('');
@@ -100,6 +107,12 @@ export class SchedulePage implements OnInit {
   }
   open(lesson: Lesson, action: 'reschedule' | 'cancel' | 'complete' | 'correct') {
     this.selected.set(lesson);
+    this.history.set([]);
+    if (lesson.version > 1)
+      void this.api
+        .changes(lesson.lessonId)
+        .then((rows) => this.selected()?.lessonId === lesson.lessonId && this.history.set(rows))
+        .catch(() => undefined);
     this.action.set(action);
     this.localError.set('');
     this.key = crypto.randomUUID();

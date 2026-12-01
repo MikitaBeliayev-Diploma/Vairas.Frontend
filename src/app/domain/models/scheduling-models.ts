@@ -1,3 +1,14 @@
+/** One earlier state of a lesson, kept when it was moved, cancelled, completed or corrected. */
+export interface LessonChange {
+  revision: number;
+  changedAt: string;
+  previousStatus: string;
+  previousStartsAt: string;
+  previousEndsAt: string;
+  previousActualStart?: string | null;
+  previousActualEnd?: string | null;
+}
+
 export interface Lesson {
   lessonId: string;
   status: 'Scheduled' | 'Completed' | 'Cancelled' | 'NoShow';

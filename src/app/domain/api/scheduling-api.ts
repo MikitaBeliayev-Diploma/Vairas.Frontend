@@ -7,6 +7,7 @@ import {
   Booking,
   DraftInputSet,
   Lesson,
+  LessonChange,
   ScheduleProposal,
   SchedulingOperation,
   SchedulingRequest,
@@ -108,6 +109,10 @@ export class SchedulingApi {
       { expectedVersion: appointment.version, reason },
       key,
     );
+  }
+  /** Earlier states of one lesson; the school scope is added by the API client. */
+  changes(lessonId: string) {
+    return this.api.quiet<LessonChange[]>('/api/v1/lessons/' + lessonId + '/changes');
   }
   book(booking: Booking, key: string) {
     return this.api.send<Lesson | SchedulingOperation>(

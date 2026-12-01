@@ -185,6 +185,20 @@
   styleClass="form-dialog"
   [closable]="!busy() && !pending()"
   ><form [formGroup]="changeForm" (ngSubmit)="change()">
+    @if (history().length) {
+      <details class="lesson-history">
+        <summary>Earlier states of this lesson ({{ history().length }})</summary>
+        <ul>
+          @for (change of history(); track change.revision) {
+            <li>
+              Until {{ change.changedAt | schoolDate }}: {{ change.previousStatus }},
+              {{ change.previousStartsAt | schoolDate }} –
+              {{ change.previousEndsAt | schoolDate: 'time' }}
+            </li>
+          }
+        </ul>
+      </details>
+    }
     @if (action() !== 'cancel') {
       <p class="muted">
         {{

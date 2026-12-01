@@ -13,6 +13,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { LessonAdminApi } from '../../domain/api/lesson-admin-api';
+import { Feedback } from '../../core/feedback';
 import { SessionStore } from '../../core/session';
 import { SchoolRuleVersion } from '../../domain/models/scheduling-models';
 import { PageHeader } from '../../shared/page-header';
@@ -79,6 +80,32 @@ export const RULE_TYPES = [
               />
             </div>
             <div class="field">
+              <label for="rule-to">Effective until (optional)</label
+              ><input pInputText id="rule-to" type="datetime-local" formControlName="effectiveTo" />
+            </div>
+            <div class="field">
+              <label for="rule-scope">Applies to</label
+              ><select id="rule-scope" class="native-select" formControlName="scopeKind">
+                <option value="School">The whole school</option>
+                <option value="Branch">One branch</option>
+                <option value="Group">One group</option>
+                <option value="Instructor">One instructor</option>
+                <option value="Vehicle">One vehicle</option>
+                <option value="Student">One learner</option>
+              </select>
+            </div>
+            @if (form.controls.scopeKind.value !== 'School') {
+              <div class="field">
+                <label for="rule-resource">{{ form.controls.scopeKind.value }}</label
+                ><select id="rule-resource" class="native-select" formControlName="scopeResourceId">
+                  <option value="">Select</option>
+                  @for (option of scopeOptions(); track option.id) {
+                    <option [value]="option.id">{{ option.name }}</option>
+                  }
+                </select>
+              </div>
+            }
+            <div class="field">
               <label for="rule-ruleid">Replaces rule ID (optional)</label
               ><input pInputText id="rule-ruleid" formControlName="ruleId" placeholder="New rule" />
             </div>
@@ -136,6 +163,7 @@ export const RULE_TYPES = [
 })
 export class RulesPage {
   readonly auth = inject(SessionStore);
+  private readonly feedback = inject(Feedback);
   private readonly api = inject(LessonAdminApi);
   readonly m = new Mutations();
   readonly types = RULE_TYPES;
@@ -148,6 +176,9 @@ export class RulesPage {
     value: [3, [Validators.required, Validators.min(1), Validators.max(10000)]],
     severity: ['Hard', Validators.required],
     effectiveFrom: ['', Validators.required],
+    effectiveTo: [''],
+    scopeKind: ['School', Validators.required],
+    scopeResourceId: [''],
     ruleId: [''],
     expectedRevision: [1],
     sourceReference: ['', [Validators.required, Validators.maxLength(500)]],
@@ -195,10 +226,47 @@ export class RulesPage {
       if (generation === this.generation) this.historyFailed.set(true);
     }
   }
+  /** Resources of the school a rule can be limited to (AC-069); the owner verifies the choice on publication. */
+  scopeOptions(): { id: string; name: string }[] {
+    const catalog = this.auth.catalog();
+    switch (this.form.controls.scopeKind.value) {
+      case 'Branch':
+        return catalog?.branches ?? [];
+      case 'Group':
+        return catalog?.groups ?? [];
+      case 'Instructor':
+        return catalog?.teachers ?? [];
+      case 'Vehicle':
+        return (catalog?.vehicles ?? []).map((v) => ({ id: v.id, name: v.label }));
+      case 'Student':
+        return [
+          ...new Map(
+            (catalog?.enrollments ?? []).map((e) => [
+              e.studentId,
+              { id: e.studentId, name: e.name },
+            ]),
+          ).values(),
+        ];
+      default:
+        return [];
+    }
+  }
   async publish() {
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
     const v = this.form.getRawValue();
+    const scoped = v.scopeKind !== 'School';
+    if (scoped && !v.scopeResourceId) {
+      this.feedback.fail('Select what the rule applies to.');
+      return;
+    }
+    if (
+      v.effectiveTo &&
+      Date.parse(schoolTimeToUtc(v.effectiveTo)) <= Date.parse(schoolTimeToUtc(v.effectiveFrom))
+    ) {
+      this.feedback.fail('The end of the rule must be after its start.');
+      return;
+    }
     const schoolId = this.auth.session()?.schoolId ?? '';
     const result = await this.m.run(
       async () =>
@@ -209,10 +277,10 @@ export class RulesPage {
             value: Number(v.value),
             unit: this.unit(),
             severity: v.severity,
-            scopeKind: 'School',
-            scopeResourceId: null,
+            scopeKind: v.scopeKind,
+            scopeResourceId: scoped ? v.scopeResourceId : null,
             effectiveFrom: schoolTimeToUtc(v.effectiveFrom),
-            effectiveTo: null,
+            effectiveTo: v.effectiveTo ? schoolTimeToUtc(v.effectiveTo) : null,
             ruleId: v.ruleId.trim() || null,
             expectedRevision: v.ruleId.trim() ? Number(v.expectedRevision) : 0,
             sourceReference: v.sourceReference.trim(),
