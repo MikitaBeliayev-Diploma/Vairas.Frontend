@@ -27,6 +27,7 @@ import { PlanningForm } from './planning-form';
 import { RouterLink } from '@angular/router';
 import { isUuid } from '../../shared/resource';
 import { HttpErrorResponse } from '@angular/common/http';
+import { outcomeUnknown } from '../../core/problem-messages';
 @Component({
   imports: [ButtonModule, PageHeader, Status, SchoolDatePipe, PlanningForm, RouterLink],
   templateUrl: './planning.html',
@@ -204,12 +205,7 @@ export class PlanningPage implements OnInit {
     });
   }
   async generate() {
-    if (
-      this.busy() ||
-      !this.request() ||
-      !['Submitted', 'Ready', 'Infeasible'].includes(this.request()!.status)
-    )
-      return;
+    if (this.busy() || !this.request() || this.request()!.status !== 'Submitted') return;
     this.generating.set(true);
     try {
       await this.perform(async () => {
@@ -232,20 +228,29 @@ export class PlanningPage implements OnInit {
       return;
     await this.perform(async () => {
       try {
-        this.operation.set(await this.api.confirm(this.proposal()!, this.operationKey));
+        const result = await this.api.confirm(this.proposal()!, this.operationKey);
+        // AC-102: an answer without a final outcome (HTTP 202) is a pending operation to reconcile, not a success.
+        this.operation.set(
+          result && 'status' in result && 'operationId' in result
+            ? result
+            : { operationId: this.operationKey, status: 'ReconciliationPending', lessonIds: [] },
+        );
         if (this.operation()?.status === 'Committed') {
           await this.workspace.load();
           await this.loadRequests();
           this.feedback.done('Schedule confirmed. Lessons are now reserved.');
         }
       } catch (error) {
-        if (error instanceof HttpErrorResponse && (error.status === 0 || error.status >= 500))
+        if (
+          error instanceof HttpErrorResponse &&
+          outcomeUnknown(error.status, (error.error as { code?: string } | null)?.code)
+        )
           this.operation.set({
             operationId: this.operationKey,
             status: 'ReconciliationPending',
             lessonIds: [],
           });
-        else this.stale.set(true);
+        else if (error instanceof HttpErrorResponse && error.status < 500) this.stale.set(true);
         throw error;
       }
     });

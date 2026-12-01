@@ -26,6 +26,7 @@ import { LessonAdminApi } from '../../domain/api/lesson-admin-api';
 import { HttpErrorResponse } from '@angular/common/http';
 
 import { problemOf } from '../records/theory-attendance';
+import { outcomeUnknown, problemMessages } from '../../core/problem-messages';
 
 /** Booking-specific explanations for Scheduling codes the administrator can act on. */
 export const bookingCodeMessages: Record<string, string> = {
@@ -79,7 +80,7 @@ export class SchedulePage implements OnInit {
   readonly changeForm = inject(FormBuilder).nonNullable.group({
     startsAt: [''],
     endsAt: [''],
-    reason: ['', [Validators.required, Validators.maxLength(1000)]],
+    reason: ['', [Validators.required, Validators.maxLength(500)]],
   });
   readonly filtered = computed(() =>
     this.store
@@ -249,13 +250,22 @@ export class SchedulePage implements OnInit {
       await task();
     } catch (error) {
       if (error instanceof HttpErrorResponse) {
-        if (error.status === 0 || error.status >= 500)
+        if (outcomeUnknown(error.status, problemOf(error).code))
           this.pending.set({
             operationId: this.key,
             status: 'ReconciliationPending',
             lessonIds: [],
           });
-        else if (error.status === 409) {
+        else if (
+          error.status === 409 &&
+          ['RESOURCE_UNAVAILABLE', 'BUSINESS_RULE_REJECTED'].includes(problemOf(error).code ?? '')
+        ) {
+          // The slot or a rule refused the change: keep the form so another time can be chosen under a new request.
+          this.key = crypto.randomUUID();
+          this.bookingPayload = '';
+          this.localError.set(problemMessages[problemOf(error).code!]);
+          this.bookingError.set(problemMessages[problemOf(error).code!]);
+        } else if (error.status === 409) {
           this.selected.set(null);
           this.dialog.set(false);
           await this.store.load();

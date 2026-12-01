@@ -48,7 +48,7 @@
     <p class="feedback success" role="status">Action committed successfully.</p>
   } @else if (expired() || invalidated()) {
     <p class="feedback error" role="status">
-      This preview can no longer be confirmed. Request a new one.
+      {{ reason() || 'This preview can no longer be confirmed. Request a new one.' }}
     </p>
   } @else {
     <label class="approval-check"

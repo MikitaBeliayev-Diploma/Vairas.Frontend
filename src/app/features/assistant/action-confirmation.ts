@@ -25,6 +25,7 @@ export class ActionConfirmation {
   readonly busy = input(false);
   readonly completed = input(false);
   readonly invalidated = input(false);
+  readonly reason = input('');
   readonly approved = output<void>();
   readonly cancelled = output<void>();
   readonly checked = signal(false);

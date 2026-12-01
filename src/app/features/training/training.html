@@ -18,6 +18,11 @@
       <section class="panel form-panel">
         <p class="eyebrow">CONFIRMED PRACTICAL TRAINING</p>
         <div class="progress-total">{{ progress.practicalMinutes }}<span>minutes</span></div>
+        @if (progress.programVersion) {
+          <p class="muted">
+            Calculated against programme requirements, version {{ progress.programVersion }}.
+          </p>
+        }
         <div
           class="progress-track"
           role="progressbar"
@@ -265,6 +270,17 @@
           formControlName="distanceKm"
         />
       </div>
+    </div>
+    <div class="field">
+      <label for="record-explanation">Duration explanation</label
+      ><textarea
+        pInputText
+        id="record-explanation"
+        rows="2"
+        maxlength="1000"
+        formControlName="durationExplanation"
+        placeholder="Required when fewer minutes than the lesson interval were taught"
+      ></textarea>
     </div>
     <div class="field">
       <label for="record-topic">Training topic</label

@@ -141,6 +141,38 @@ describe('Training progress and practical record workflow', () => {
     expect(page.dialog()).toBe(false);
     expect(feedback.done).toHaveBeenCalled();
   });
+  it('requires an explanation when fewer minutes than the actual interval were taught', async () => {
+    const { page, api } = setup();
+    api.source.mockResolvedValue({
+      sourceSnapshotId: 'snapshot',
+      actualStart: '2030-01-01T10:00:00Z',
+      actualEnd: '2030-01-01T11:00:00Z',
+    });
+    page.form.patchValue({
+      lessonId: 'lesson',
+      topicId: 'topic',
+      trainingMinutes: 45,
+      distanceKm: 10,
+    });
+    await page.create();
+    expect(api.create).not.toHaveBeenCalled();
+    expect(page.formError()).toContain('60 minutes');
+    page.form.patchValue({ durationExplanation: ' Learner arrived late ' });
+    await page.create();
+    expect(api.create).toHaveBeenCalledWith(
+      expect.objectContaining({ trainingMinutes: 45, durationExplanation: 'Learner arrived late' }),
+    );
+    page.form.patchValue({
+      lessonId: 'lesson',
+      topicId: 'topic',
+      trainingMinutes: 90,
+      distanceKm: 10,
+    });
+    api.create.mockClear();
+    await page.create();
+    expect(api.create).not.toHaveBeenCalled();
+    expect(page.formError()).toContain('cannot exceed');
+  });
   it('rejects lessons outside the applicable enrollment and invalid manual topics', async () => {
     const { page, api } = setup();
     page.form.patchValue({ lessonId: 'other', topicId: 'topic' });

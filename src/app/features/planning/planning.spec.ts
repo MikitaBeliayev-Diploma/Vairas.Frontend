@@ -184,6 +184,22 @@ describe('Planning submission and confirmation', () => {
     expect(api.confirm).not.toHaveBeenCalled();
     expect(page.proposal()?.issues).toEqual(['No available instructor']);
   });
+  it('treats an answer without a final outcome as a pending operation to reconcile', async () => {
+    const { page, api, feedback } = setup();
+    page.request.set({ ...restored, status: 'Submitted' });
+    await page.generate();
+    api.confirm.mockResolvedValueOnce({ code: 'RECONCILIATION_PENDING', title: 'Pending' });
+    await page.confirm();
+    expect(page.operation()?.status).toBe('ReconciliationPending');
+    expect(page.operation()?.operationId).toBe(api.confirm.mock.calls[0][1]);
+    expect(feedback.done).not.toHaveBeenCalled();
+  });
+  it('does not offer generation for a request that is out of date', async () => {
+    const { page, api } = setup();
+    page.request.set({ ...restored, status: 'Stale' });
+    await page.generate();
+    expect(api.proposal).not.toHaveBeenCalled();
+  });
   it('reconciles an unknown confirmation result without replaying the write', async () => {
     const { page, api, workspace, feedback } = setup();
     page.request.set({ ...restored, status: 'Submitted' });

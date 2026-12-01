@@ -65,6 +65,24 @@ describe('API request boundary', () => {
     expect(feedback.error()).toContain('test-reference');
     controller.verify();
   });
+  it.each([
+    [409, 'RESOURCE_UNAVAILABLE', 'not available'],
+    [503, 'RULE_VERIFICATION_REQUIRED', 'not verified'],
+    [422, 'READINESS_REQUIREMENTS_NOT_SATISFIED', 'prerequisites'],
+  ])('explains a refusal by its code instead of its status (%s %s)', (status, code, text) => {
+    const { http, controller, feedback } = setup();
+    http.post('/api/v1/anything', {}).subscribe({ error: () => undefined });
+    controller
+      .expectOne('/api/v1/anything')
+      .flush(
+        { title: 'Rejected', code, correlationId: 'test-reference' },
+        { status, statusText: 'Rejected' },
+      );
+    expect(feedback.error()).toContain(text);
+    expect(feedback.error()).not.toContain('service is unavailable');
+    expect(feedback.error()).not.toContain('information changed');
+    controller.verify();
+  });
   it('cancels an outstanding request when the actor or school context changes', () => {
     const { http, controller, auth } = setup();
     const next = vi.fn();

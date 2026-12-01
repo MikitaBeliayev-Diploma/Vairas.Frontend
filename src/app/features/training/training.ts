@@ -100,6 +100,7 @@ export class TrainingPage {
     distanceKm: [0, [Validators.required, Validators.min(0)]],
     topicId: ['', Validators.required],
     manualTopicId: [''],
+    durationExplanation: ['', Validators.maxLength(1000)],
   });
   readonly decisionForm = this.fb.nonNullable.group({
     reason: ['', [Validators.required, Validators.maxLength(1000)]],
@@ -152,6 +153,19 @@ export class TrainingPage {
       if (!topicId || (v.topicId === '__manual' && !/^[0-9a-f-]{36}$/i.test(topicId)))
         throw new Error('Select a topic or enter a valid topic ID.');
       const source = await this.api.source(l.lessonId);
+      const explanation = v.durationExplanation.trim();
+      // The owner requires an explanation whenever fewer minutes were taught than the lesson actually lasted.
+      if (source.actualStart && source.actualEnd) {
+        const actual = (Date.parse(source.actualEnd) - Date.parse(source.actualStart)) / 60000;
+        if (v.trainingMinutes > actual)
+          throw new Error(
+            `Teaching minutes cannot exceed the actual lesson interval (${Math.floor(actual)} minutes).`,
+          );
+        if (v.trainingMinutes < actual && !explanation)
+          throw new Error(
+            `The lesson lasted ${Math.floor(actual)} minutes. Explain why fewer teaching minutes are recorded.`,
+          );
+      }
       const enrollment = this.enrollment()!;
       await this.api.create({
         schoolId: enrollment.schoolId,
@@ -162,6 +176,7 @@ export class TrainingPage {
         trainingMinutes: v.trainingMinutes,
         distanceKm: v.distanceKm,
         topicIds: [topicId],
+        ...(explanation ? { durationExplanation: explanation } : {}),
       });
       this.dialog.set(false);
       this.form.reset({
@@ -170,6 +185,7 @@ export class TrainingPage {
         distanceKm: 0,
         topicId: '',
         manualTopicId: '',
+        durationExplanation: '',
       });
       await this.load();
       this.feedback.done('Practical record created. Review and confirm its current version.');

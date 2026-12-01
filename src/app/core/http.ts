@@ -6,9 +6,11 @@ import { SessionStore } from './session';
 import { Feedback } from './feedback';
 import { Problem } from '../domain/models/http-models';
 import { QUIET } from './api-client';
+import { problemMessages } from './problem-messages';
 
 /** Safe, code-specific explanations for ProblemDetails codes the UI can act on. */
 const codeMessages: Record<string, string> = {
+  ...problemMessages,
   ORIGIN_NOT_ALLOWED:
     'This browser origin is not allowed by the Authentication service. Open the app at https://localhost:4200 and make sure the local stack lists it in Authentication:BrowserOrigins.',
   TRUSTED_CONFIRMATION_ORIGIN_REQUIRED:

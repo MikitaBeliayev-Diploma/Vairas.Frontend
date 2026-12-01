@@ -19,6 +19,8 @@ import { Icon } from '../../shared/icon';
 import { ActionConfirmation } from './action-confirmation';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
+import { outcomeUnknown, problemMessages } from '../../core/problem-messages';
+import { problemOf } from '../records/theory-attendance';
 @Component({
   imports: [
     FormsModule,
@@ -43,6 +45,8 @@ export class AssistantPage implements OnInit {
   readonly preview = signal<ActionPreview | null>(null);
   readonly committed = signal(false);
   readonly invalidated = signal(false);
+  /** Plain reason why the shown action could not be carried out, when the server named one. */
+  readonly refusal = signal('');
   readonly unknown = signal(false);
   readonly error = signal('');
   readonly historyLoading = signal(false);
@@ -100,6 +104,7 @@ export class AssistantPage implements OnInit {
     this.preview.set(null);
     this.committed.set(false);
     this.invalidated.set(false);
+    this.refusal.set('');
     this.unknown.set(false);
     this.error.set('');
   }
@@ -115,6 +120,7 @@ export class AssistantPage implements OnInit {
     this.preview.set(null);
     this.committed.set(false);
     this.invalidated.set(false);
+    this.refusal.set('');
     this.messages.update((m) => [...m, { messageId: crypto.randomUUID(), role: 'user', text }]);
     this.text.set('');
     try {
@@ -158,9 +164,12 @@ export class AssistantPage implements OnInit {
       if (result.status === 'Committed')
         this.feedback.done('Approved action committed. Your schedule has been updated.');
     } catch (error) {
-      if (error instanceof HttpErrorResponse && (error.status === 0 || error.status >= 500))
+      if (error instanceof HttpErrorResponse && outcomeUnknown(error.status, problemOf(error).code))
         this.unknown.set(true);
-      else this.invalidated.set(true);
+      else {
+        this.refusal.set(problemMessages[problemOf(error).code ?? ''] ?? '');
+        this.invalidated.set(true);
+      }
     } finally {
       if (!this.destroy.destroyed) this.busy.set(false);
     }

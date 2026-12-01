@@ -84,6 +84,9 @@ export interface Progress {
   practicalDeficitMinutes?: number | null;
   sourcesVerified?: boolean;
   state?: string;
+  /** Requirement (programme) version the figures were calculated against. */
+  programVersionId?: string | null;
+  programVersion?: number | null;
 }
 
 export interface RequirementResult {

@@ -136,7 +136,9 @@ test('administrator works through the live administration pages', { timeout: 180
   await context.close();
 });
 
-test('administrator creates a branch, a group and a programme', { timeout: 120000 }, async () => {
+test('administrator creates a branch, a group and a programme', { timeout: 180000 }, async () => {
+  // Earlier checks of the same run share the fixed-window Gateway budget of this user.
+  await freshRateWindow();
   const { context, page, failures } = await signIn('administrator');
   const suffix = Date.now().toString(36);
   const success = page.locator('main .feedback.success');
@@ -224,24 +226,36 @@ function futureUtc([days, hour]) {
   d.setUTCHours(hour, 0, 0, 0);
   return d;
 }
+/**
+ * Asks the owner for free slots in an eight-hour window. Earlier runs keep their bookings, so a day can be full
+ * (the school limits lessons per day); the following days are tried before the data set is called exhausted.
+ */
+async function freeSlots(session, from) {
+  for (let shift = 0; shift < 12; shift++) {
+    const start = new Date(from.getTime() + shift * 86400000);
+    const query = new URLSearchParams({
+      branchId: state.branch.resource.branchId,
+      enrollmentId: state.enrollment.resultId,
+      studentId: state.participants.studentId,
+      teacherId: state.participants.teacherId,
+      vehicleId: state.vehicle.resource.vehicleId,
+      category: 'B',
+      durationMinutes: '45',
+      from: start.toISOString(),
+      to: new Date(start.getTime() + 8 * 3600000).toISOString(),
+    });
+    const response = await session.browserContext.request.get(
+      `${baseURL}/api/v1/schools/${state.schoolId}/availability?${query}`,
+      { headers: { Authorization: session.authorization() } },
+    );
+    assert.equal(response.status(), 200, 'owner availability succeeds');
+    const { slots: available } = await response.json();
+    if (available.length) return available;
+  }
+  return [];
+}
 async function availableBookingStart(session, from) {
-  const query = new URLSearchParams({
-    branchId: state.branch.resource.branchId,
-    enrollmentId: state.enrollment.resultId,
-    studentId: state.participants.studentId,
-    teacherId: state.participants.teacherId,
-    vehicleId: state.vehicle.resource.vehicleId,
-    category: 'B',
-    durationMinutes: '45',
-    from: from.toISOString(),
-    to: new Date(from.getTime() + 8 * 3600000).toISOString(),
-  });
-  const response = await session.browserContext.request.get(
-    `${baseURL}/api/v1/schools/${state.schoolId}/availability?${query}`,
-    { headers: { Authorization: session.authorization() } },
-  );
-  assert.equal(response.status(), 200, 'owner availability succeeds');
-  const { slots: available } = await response.json();
+  const available = await freeSlots(session, from);
   assert.ok(available.length, 'synthetic resources have an available slot');
   return new Date(available[0].startsAt);
 }
@@ -415,23 +429,7 @@ test(
     await fresh.waitFor({ state: 'visible', timeout: 8000 }).catch(() => undefined);
     if (await fresh.isVisible()) await fresh.click();
     const from = futureUtc(slots.assistant);
-    const query = new URLSearchParams({
-      branchId: state.branch.resource.branchId,
-      enrollmentId: state.enrollment.resultId,
-      studentId: state.participants.studentId,
-      teacherId: state.participants.teacherId,
-      vehicleId: state.vehicle.resource.vehicleId,
-      category: 'B',
-      durationMinutes: '45',
-      from: from.toISOString(),
-      to: new Date(from.getTime() + 8 * 3600000).toISOString(),
-    });
-    const available = await session.browserContext.request.get(
-      `${baseURL}/api/v1/schools/${state.schoolId}/availability?${query}`,
-      { headers: { Authorization: session.authorization() } },
-    );
-    assert.equal(available.status(), 200, 'authoritative availability must succeed');
-    const { slots: availableSlots } = await available.json();
+    const availableSlots = await freeSlots(session, from);
     assert.ok(availableSlots.length, 'synthetic resources must have an available slot');
     const starts = new Date(availableSlots[0].startsAt);
     const args = {
@@ -484,11 +482,14 @@ test(
     const evaluate = admin.page.getByRole('button', { name: 'Evaluate prerequisites' });
     await evaluate.and(admin.page.locator(':enabled')).waitFor({ timeout: 30000 });
     await evaluate.click();
-    await admin.page
+    // New evidence gives a fresh evaluation that awaits the assessor. With unchanged evidence a standing approval is
+    // kept (AC-064/AC-066): a repeated evaluation must not discard the assessor's decision.
+    const outcome = admin.page
       .locator('.readiness-panel')
-      .getByText('Pending', { exact: true })
-      .first()
-      .waitFor({ timeout: 30000 });
+      .getByText(/^(Pending|Approved)$/)
+      .first();
+    await outcome.waitFor({ timeout: 30000 });
+    const standingApproval = (await outcome.textContent())?.trim() === 'Approved';
     await noErrorBanner(admin.page, 'readiness evaluation');
     assert.deepEqual(admin.failures, []);
     await admin.context.close();
@@ -499,8 +500,10 @@ test(
     await teacher.page
       .getByLabel('Assessment definition', { exact: true })
       .selectOption(state.finalAssessment);
-    await teacher.page.getByLabel('Decision reason').fill('E2E prerequisites reviewed');
-    await teacher.page.getByRole('button', { name: 'Approve readiness' }).click();
+    if (!standingApproval) {
+      await teacher.page.getByLabel('Decision reason').fill('E2E prerequisites reviewed');
+      await teacher.page.getByRole('button', { name: 'Approve readiness' }).click();
+    }
     await teacher.page
       .getByRole('heading', { name: 'Record a performed assessment' })
       .waitFor({ timeout: 30000 });

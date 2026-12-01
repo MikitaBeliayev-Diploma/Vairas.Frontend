@@ -19,6 +19,8 @@ import { PageHeader } from '../../shared/page-header';
 import { AsyncState } from '../../shared/async-state';
 import { SchoolDatePipe } from '../../shared/school-date';
 import { RecordReview } from './record-review';
+/** A problem found in the form before anything is sent; its text is shown as is. */
+class FormProblem extends Error {}
 @Component({
   imports: [
     RouterLink,
@@ -49,6 +51,7 @@ export class RecordPage {
   readonly form = inject(FormBuilder).nonNullable.group({
     trainingMinutes: [50, [Validators.required, Validators.min(1)]],
     distanceKm: [0, [Validators.required, Validators.min(0)]],
+    durationExplanation: ['', Validators.maxLength(1000)],
     reason: ['', [Validators.required, Validators.maxLength(1000)]],
   });
   constructor() {
@@ -90,6 +93,7 @@ export class RecordPage {
     this.form.patchValue({
       trainingMinutes: this.record()!.facts.trainingMinutes,
       distanceKm: this.record()!.facts.distanceKm,
+      durationExplanation: this.record()!.facts.durationExplanation ?? '',
       reason: '',
     });
     this.editing.set(true);
@@ -101,11 +105,25 @@ export class RecordPage {
       const record = this.record()!;
       const source = await this.api.source(record.facts.lessonId);
       const v = this.form.getRawValue();
+      const explanation = v.durationExplanation.trim();
+      // The owner compares with the exact interval, seconds included.
+      if (source.actualStart && source.actualEnd) {
+        const actual = (Date.parse(source.actualEnd) - Date.parse(source.actualStart)) / 60000;
+        if (v.trainingMinutes > actual)
+          throw new FormProblem(
+            `Teaching minutes cannot exceed the actual lesson interval (${Math.floor(actual)} minutes).`,
+          );
+        if (v.trainingMinutes < actual && !explanation)
+          throw new FormProblem(
+            'Explain why fewer teaching minutes than the lesson interval are recorded.',
+          );
+      }
       await this.api.revise(record, {
         ...record.facts,
         sourceSnapshotId: source.sourceSnapshotId,
         trainingMinutes: v.trainingMinutes,
         distanceKm: v.distanceKm,
+        durationExplanation: explanation || undefined,
         correctionReason: v.reason,
       });
       this.editing.set(false);
@@ -119,9 +137,12 @@ export class RecordPage {
     this.error.set('');
     try {
       await task();
-    } catch {
+    } catch (error) {
+      // A local check explains itself; a server refusal is explained by the global message.
       this.error.set(
-        'The action could not be completed. Reload the record before reviewing it again.',
+        error instanceof FormProblem
+          ? error.message
+          : 'The action could not be completed. Reload the record before reviewing it again.',
       );
     } finally {
       this.busy.set(false);

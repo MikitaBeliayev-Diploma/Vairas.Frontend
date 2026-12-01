@@ -157,12 +157,24 @@
   } @else if (!proposal() && request()?.status !== 'Confirmed') {
     <section class="panel form-panel">
       <app-status [value]="request()!.status" />
-      <h2>Your request is ready for generation.</h2>
-      <p>
-        Revision {{ request()!.revision }} is immutable. Generating a proposal does not reserve
-        lessons.
-      </p>
-      <p-button label="Generate proposal" [loading]="busy()" (onClick)="generate()" />
+      @if (request()!.status === 'Submitted') {
+        <h2>Your request is ready for generation.</h2>
+        <p>
+          Revision {{ request()!.revision }} is immutable. Generating a proposal does not reserve
+          lessons.
+        </p>
+        <p-button label="Generate proposal" [loading]="busy()" (onClick)="generate()" />
+      } @else if (request()!.status === 'Stale' || request()!.status === 'Superseded') {
+        <h2>This request is out of date.</h2>
+        <p>
+          Something it relied on changed after revision {{ request()!.revision }} was submitted — a
+          group, a rule, a resource or a reservation. Edit the draft and submit it again to plan
+          from current data.
+        </p>
+      } @else {
+        <h2>A proposal was already generated for this revision.</h2>
+        <p>Open it from the request list, or edit the draft to plan again.</p>
+      }
       @if (generating()) {
         <p class="typing-state" role="status">
           Generating the proposal. This can take up to 30 seconds.

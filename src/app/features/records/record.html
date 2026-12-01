@@ -64,6 +64,17 @@
             </div>
           </div>
           <div class="field">
+            <label for="correct-explanation">Duration explanation</label
+            ><textarea
+              pInputText
+              id="correct-explanation"
+              rows="2"
+              maxlength="1000"
+              formControlName="durationExplanation"
+              placeholder="Required when fewer minutes than the lesson interval were taught"
+            ></textarea>
+          </div>
+          <div class="field">
             <label for="correct-reason">Correction reason</label
             ><textarea pInputText id="correct-reason" rows="3" formControlName="reason"></textarea>
           </div>

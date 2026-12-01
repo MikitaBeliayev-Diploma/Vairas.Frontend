@@ -71,6 +71,7 @@
           [busy]="busy() || unknown() || !canExecute()"
           [completed]="committed()"
           [invalidated]="invalidated()"
+          [reason]="refusal()"
           (approved)="approve()"
           (cancelled)="this.preview.set(null)"
         />
