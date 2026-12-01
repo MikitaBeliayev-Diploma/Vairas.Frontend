@@ -95,6 +95,17 @@
                   (onClick)="removeGroup(e)"
                 />
               }
+              <select
+                class="native-select"
+                [attr.aria-label]="'Identity hold for ' + e.enrollmentId"
+                [disabled]="m.busy()"
+                (change)="holdIdentity(e, $any($event.target))"
+              >
+                <option value="">Identity hold…</option>
+                <option value="IDENTITY_UNVERIFIED">Identity not verified</option>
+                <option value="IDENTITY_AMBIGUOUS">Identity ambiguous</option>
+                <option value="IDENTITY_DUPLICATE_SUSPECTED">Possible duplicate person</option>
+              </select>
               <p-button
                 label="End"
                 size="small"

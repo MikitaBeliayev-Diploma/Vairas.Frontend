@@ -46,7 +46,11 @@ import { problemMessages } from '../../core/problem-messages';
       <div class="panel-header">
         <div>
           <h2>Open reviews</h2>
-          <p class="muted">Raised when memberships end or lessons lose a required participant.</p>
+          <p class="muted">
+            Raised when memberships end, lessons lose a required participant, or the identity of a
+            learner is put on hold. Resolving an identity hold records the correction and lets the
+            enrollment be planned again.
+          </p>
         </div>
         <p-button label="Refresh" [text]="true" (onClick)="reviews.load()" />
       </div>
@@ -62,7 +66,7 @@ import { problemMessages } from '../../core/problem-messages';
         @for (r of reviews.value(); track r.reviewId) {
           <div class="record-row">
             <div>
-              <strong>{{ r.reasonCode }}</strong
+              <strong>{{ reason(r.reasonCode) }}</strong
               ><small
                 >{{ r.targetKind }} {{ shortId(r.targetId) }} · {{ r.subjectRole }} user
                 {{ shortId(r.subjectUserId) }} · raised {{ r.raisedAt | schoolDate }}</small
@@ -273,6 +277,15 @@ export class AuditPage implements OnInit {
     this.more.set(rows.length === 100);
     return rows;
   });
+  reason(code: string) {
+    return (
+      {
+        IDENTITY_UNVERIFIED: 'Identity not verified',
+        IDENTITY_AMBIGUOUS: 'Identity ambiguous',
+        IDENTITY_DUPLICATE_SUSPECTED: 'Possible duplicate person',
+      }[code] ?? code
+    );
+  }
   explain(code: string) {
     return problemMessages[code] ?? code;
   }

@@ -203,6 +203,15 @@ export class SchoolAdminApi {
   planningInputs(schoolId: string) {
     return this.api.get<PlanningInputs>(this.base(schoolId) + '/planning-inputs');
   }
+  /** AC-087: block planning and booking for an enrollment until the learner's identity is corrected. */
+  raiseIdentityHold(schoolId: string, enrollmentId: string, reason: string, key: string) {
+    return this.api.send<ReviewItem>(
+      'POST',
+      this.base(schoolId) + '/enrollments/' + enrollmentId + '/identity-holds',
+      { reason },
+      key,
+    );
+  }
   membershipReviews(schoolId: string) {
     return this.api.get<ReviewItem[]>(this.base(schoolId) + '/membership-reviews');
   }

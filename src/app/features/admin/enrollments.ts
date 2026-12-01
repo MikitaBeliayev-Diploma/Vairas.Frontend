@@ -271,6 +271,21 @@ export class EnrollmentsAdminPage implements OnInit {
     if (await this.m.run(() => this.school.removeFromGroup(e), 'Removed from group.'))
       await this.refresh();
   }
+  /**
+   * AC-087: an administrator who doubts who the learner is puts the enrollment on hold. Nothing is merged or ended; the
+   * enrollment is not planned or booked until the hold is resolved under Reviews & audit.
+   */
+  async holdIdentity(e: SchoolEnrollment, select: HTMLSelectElement) {
+    const reason = select.value;
+    select.value = '';
+    if (!reason) return;
+    const scope = 'identity-hold-' + e.enrollmentId;
+    await this.m.run(
+      () => this.school.raiseIdentityHold(e.schoolId, e.enrollmentId, reason, this.m.key(scope)),
+      'Identity hold recorded. Resolve it under Reviews & audit once the identity is corrected.',
+      scope,
+    );
+  }
   async end() {
     const target = this.endTarget();
     if (!target) return;

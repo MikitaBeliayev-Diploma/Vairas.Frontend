@@ -168,6 +168,11 @@ export const problemMessages: Record<string, string> = {
     'A required service could not be reached, so nothing was changed. Try again later.',
   DATABASE_UNAVAILABLE:
     'The service could not reach its data. Check the result before trying again.',
+  IDENTITY_UNRESOLVED:
+    'The identity of a learner is on hold or not established. An administrator has to correct it under Reviews & audit first.',
+  IDENTITY_HOLD_EXISTS: 'This enrollment already has an open identity hold.',
+  ENROLLMENT_PROGRAMME_MISMATCH: 'A selected learner follows another programme version.',
+  NO_ELIGIBLE_PARTICIPANTS: 'A selected group has nobody who can be planned.',
   PROVIDER_NOT_CONFIGURED: 'This function is not connected in this environment.',
 };
 
