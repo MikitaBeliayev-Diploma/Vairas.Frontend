@@ -129,6 +129,16 @@ export interface SchoolRuleVersion {
   ruleId: string;
   revision: number;
   status: string;
+  /** AC-069: what the version says, as far as Scheduling returns it. */
+  ruleType?: string;
+  sourceKind?: string;
+  severity?: string;
+  scopeKind?: string;
+  scopeResourceId?: string | null;
+  value?: number | null;
+  unit?: string | null;
+  effectiveFrom?: string;
+  effectiveTo?: string | null;
 }
 export interface RequestListItem {
   request: SchedulingRequest;

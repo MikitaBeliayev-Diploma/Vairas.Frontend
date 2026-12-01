@@ -1,3 +1,4 @@
+import { problemMessages } from '../../core/problem-messages';
 import { PlanningGapPipe } from '../../shared/planning-gap';
 import { RequestListItem } from '../../domain/models/scheduling-models';
 import { WorkspaceStore } from '../../core/workspace';
@@ -274,6 +275,10 @@ export class PlanningPage implements OnInit {
         this.feedback.done('Schedule confirmed. Lessons are now reserved.');
       }
     });
+  }
+  /** A proposal issue in words (US-005); an unknown code is shown as it is. */
+  explain(code: string) {
+    return problemMessages[code] ?? code;
   }
   learnerName(id: string) {
     return (

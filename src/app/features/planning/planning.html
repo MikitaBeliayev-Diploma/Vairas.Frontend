@@ -192,7 +192,7 @@
         <app-status [value]="stale() ? 'Stale' : proposal.status" />
       </div>
       @for (issue of proposal.issues; track issue) {
-        <p class="feedback error">{{ issue }}</p>
+        <p class="feedback error">{{ explain(issue) }}</p>
       }
       @if (proposal.status === 'Ready' && proposal.unmetPreferences; as unmet) {
         @if (unmet.length) {

@@ -1,4 +1,5 @@
-﻿import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+﻿import { SchoolDatePipe } from '../../shared/school-date';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -38,7 +39,7 @@ export const RULE_TYPES = [
 
 /** US-025: the school rule owner publishes audited scheduling restrictions. */
 @Component({
-  imports: [ReactiveFormsModule, ButtonModule, InputTextModule, PageHeader, Status],
+  imports: [ReactiveFormsModule, ButtonModule, InputTextModule, PageHeader, Status, SchoolDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header
@@ -152,6 +153,19 @@ export const RULE_TYPES = [
           @for (r of published(); track r.ruleVersionId) {
             <li>
               <app-status [value]="r.status" /> Rule {{ r.ruleId }} · revision {{ r.revision }}
+              @if (r.ruleType) {
+                <small>
+                  {{ r.ruleType }}: {{ r.value }} {{ r.unit }} · {{ r.severity }} ·
+                  {{ r.sourceKind === 'Legal' ? 'legal rule' : 'school rule' }} · applies to
+                  {{ r.scopeKind === 'School' ? 'the whole school' : scopeName(r) }}
+                  @if (r.effectiveFrom) {
+                    · from {{ r.effectiveFrom | schoolDate }}
+                  }
+                  @if (r.effectiveTo) {
+                    until {{ r.effectiveTo | schoolDate }}
+                  }
+                </small>
+              }
             </li>
           } @empty {
             <li>No rule versions returned by Scheduling.</li>
@@ -225,6 +239,18 @@ export class RulesPage {
     } catch {
       if (generation === this.generation) this.historyFailed.set(true);
     }
+  }
+  /** The resource a scoped rule applies to, by name when the school catalogue knows it. */
+  scopeName(r: SchoolRuleVersion): string {
+    const catalog = this.auth.catalog();
+    const id = r.scopeResourceId ?? '';
+    const named =
+      catalog?.branches?.find((x) => x.id === id)?.name ??
+      catalog?.groups?.find((x) => x.id === id)?.name ??
+      catalog?.teachers.find((x) => x.id === id)?.name ??
+      catalog?.vehicles.find((x) => x.id === id)?.label ??
+      catalog?.enrollments.find((x) => x.studentId === id)?.name;
+    return (r.scopeKind ?? '').toLowerCase() + ' ' + (named ?? id.slice(0, 8));
   }
   /** Resources of the school a rule can be limited to (AC-069); the owner verifies the choice on publication. */
   scopeOptions(): { id: string; name: string }[] {

@@ -75,6 +75,14 @@ export class LessonAdminApi {
         effectiveNow: boolean;
         superseded: boolean;
         verificationStatus: string;
+        sourceKind?: string;
+        severity?: string;
+        scopeKind?: string;
+        scopeResourceId?: string | null;
+        value?: number | null;
+        unit?: string | null;
+        effectiveFrom?: string;
+        effectiveTo?: string | null;
       }[]
     >('/api/v1/schools/' + schoolId + '/scheduling-rule-versions');
   }

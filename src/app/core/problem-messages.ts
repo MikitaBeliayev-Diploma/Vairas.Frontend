@@ -168,6 +168,12 @@ export const problemMessages: Record<string, string> = {
     'A required service could not be reached, so nothing was changed. Try again later.',
   DATABASE_UNAVAILABLE:
     'The service could not reach its data. Check the result before trying again.',
+  TOO_FEW_TIME_OPTIONS: 'The request offers fewer possible times than the lessons it has to place.',
+  TIME_OPTIONS_UNAVAILABLE:
+    'The offered times are not available for the people or vehicles involved. Add other time windows.',
+  RULE_LIMIT_REACHED: 'A legal or school limit would be exceeded at the offered times.',
+  LESSONS_CANNOT_BE_COMBINED:
+    'Each lesson fits on its own, but they cannot all be placed together. Widen the time windows or add resources.',
   IDENTITY_UNRESOLVED:
     'The identity of a learner is on hold or not established. An administrator has to correct it under Reviews & audit first.',
   IDENTITY_HOLD_EXISTS: 'This enrollment already has an open identity hold.',
