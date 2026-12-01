@@ -109,6 +109,14 @@
                   (onClick)="open(lesson, 'complete')"
                 />
               }
+              @if (lesson.version > 1) {
+                <p-button
+                  label="History"
+                  [text]="true"
+                  size="small"
+                  (onClick)="showHistory(lesson)"
+                />
+              }
               @if (canCorrect(lesson)) {
                 <p-button
                   label="Correct actual time"
@@ -243,3 +251,25 @@
       [disabled]="!!pending()"
     /></form
 ></p-dialog>
+<p-dialog
+  header="Earlier states of the lesson"
+  [visible]="!!historyOf()"
+  (visibleChange)="!$event && historyOf.set(null)"
+  [modal]="true"
+  styleClass="form-dialog"
+>
+  @if (historyOf(); as h) {
+    <p class="muted">Now: {{ h.lesson.status }}, {{ h.lesson.startsAt | schoolDate }}.</p>
+    <ul class="requirement-list">
+      @for (change of h.rows; track change.revision) {
+        <li>
+          Until {{ change.changedAt | schoolDate }}: {{ change.previousStatus }},
+          {{ change.previousStartsAt | schoolDate }} –
+          {{ change.previousEndsAt | schoolDate: 'time' }}
+        </li>
+      } @empty {
+        <li>No earlier state is recorded.</li>
+      }
+    </ul>
+  }
+</p-dialog>

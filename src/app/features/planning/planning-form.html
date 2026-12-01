@@ -51,6 +51,15 @@
       />
     </div>
     <div class="field">
+      <label for="planning-programme">Programme version</label
+      ><select id="planning-programme" class="native-select" formControlName="programVersionId">
+        <option value="">Follow the chosen learners</option>
+        @for (p of programmes(); track p.id) {
+          <option [value]="p.id">{{ p.name }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
       <label for="planning-start">Window starts · Vilnius</label
       ><input pInputText id="planning-start" type="datetime-local" formControlName="startsAt" />
     </div>

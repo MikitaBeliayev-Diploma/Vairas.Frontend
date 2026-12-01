@@ -19,6 +19,8 @@ export class LessonAdminApi {
       startsAt: string;
       endsAt: string;
       groupId: string;
+      /** AC-024: why an additional theory lesson is held; omitted for an ordinary one. */
+      reason?: string;
     },
     key?: string,
   ) {
@@ -55,6 +57,8 @@ export class LessonAdminApi {
       enrollmentId?: string;
       studentId?: string;
       vehicleId?: string;
+      /** A theory lesson is searched for a group instead of a learner and a vehicle. */
+      groupId?: string;
     },
   ) {
     const params = Object.entries(query)

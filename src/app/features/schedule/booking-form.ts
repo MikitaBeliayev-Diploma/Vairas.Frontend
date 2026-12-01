@@ -49,6 +49,7 @@ export interface TheoryBooking {
   category: string;
   startsAt: string;
   endsAt: string;
+  reason?: string;
 }
 
 @Component({
@@ -134,6 +135,7 @@ export class BookingForm {
         enrollmentId: this.kind() === 'Practical' ? e?.enrollmentId : undefined,
         studentId: this.kind() === 'Practical' ? e?.studentId : undefined,
         vehicleId: this.kind() === 'Practical' ? v.vehicleId || undefined : undefined,
+        groupId: this.kind() === 'Theory' ? v.groupId || undefined : undefined,
       });
       this.slots.set(result.slots.filter((s) => Date.parse(s.startsAt) > Date.now()).slice(0, 24));
     } catch {
@@ -150,9 +152,9 @@ export class BookingForm {
     this.error.set('');
     const v = this.form.getRawValue();
     try {
-      if (this.kind() === 'Practical' && this.form.controls.reason.invalid)
+      if (this.form.controls.reason.invalid)
         throw new Error(`Use no more than ${LESSON_REASON_MAX} characters for the reason.`);
-      // The reason is optional and applies to practical lessons only.
+      // The reason is optional; an additional practical or theory lesson states one (AC-024).
       const fieldsInvalid = Object.entries(this.form.controls).some(
         ([name, control]) => name !== 'reason' && control.invalid,
       );
@@ -169,6 +171,7 @@ export class BookingForm {
           category: v.category,
           startsAt,
           endsAt,
+          reason: bookingReason(v.reason),
         });
         return;
       }

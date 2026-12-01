@@ -1,3 +1,4 @@
+import { neverArrived } from '../../shared/never-arrived';
 import { problemMessages } from '../../core/problem-messages';
 import { PlanningGapPipe } from '../../shared/planning-gap';
 import { RequestListItem } from '../../domain/models/scheduling-models';
@@ -249,20 +250,36 @@ export class PlanningPage implements OnInit {
         if (
           error instanceof HttpErrorResponse &&
           outcomeUnknown(error.status, (error.error as { code?: string } | null)?.code)
-        )
+        ) {
+          this.lostAt = Date.now();
           this.operation.set({
             operationId: this.operationKey,
             status: 'ReconciliationPending',
             lessonIds: [],
           });
-        else if (error instanceof HttpErrorResponse && error.status < 500) this.stale.set(true);
+        } else if (error instanceof HttpErrorResponse && error.status < 500) this.stale.set(true);
         throw error;
       }
     });
   }
+  /** When the answer to the pending confirmation was lost. */
+  private lostAt = 0;
   async reconcile() {
     await this.perform(async () => {
-      const result = await this.api.operation(this.operation()!.operationId);
+      let result;
+      try {
+        result = await this.api.operation(this.operation()!.operationId);
+      } catch (error) {
+        // AC-102: no such operation long after the request was lost means the request never arrived.
+        if (this.lostAt && neverArrived(error, this.lostAt)) {
+          this.operation.set(null);
+          this.feedback.fail(
+            'The confirmation did not reach the server. Nothing was reserved; you can confirm again.',
+          );
+          return;
+        }
+        throw error;
+      }
       this.operation.set(result);
       if (result.status === 'Committed') {
         await this.workspace.load();

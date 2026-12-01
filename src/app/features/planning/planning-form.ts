@@ -39,8 +39,17 @@ export class PlanningForm {
     endsAt: ['', Validators.required],
     planningStart: [''],
     planningEnd: [''],
+    programVersionId: [''],
   });
   readonly extraWindows = this.fb.array<ReturnType<PlanningForm['windowGroup']>>([]);
+  /** Programme versions the school's enrollments follow, as far as the catalogue knows them. */
+  programmes(): { id: string; name: string }[] {
+    const catalog = this.catalog();
+    const ids = new Set<string>(Object.keys(catalog.curricula ?? {}));
+    for (const e of catalog.enrollments) if (e.programVersionId) ids.add(e.programVersionId);
+    if (catalog.programVersionId) ids.add(catalog.programVersionId);
+    return [...ids].sort().map((id) => ({ id, name: 'Programme version ' + id.slice(0, 8) }));
+  }
   windowGroup(start = '', end = '') {
     return this.fb.nonNullable.group({
       startsAt: [start, Validators.required],
@@ -68,6 +77,7 @@ export class PlanningForm {
         endsAt: '',
         planningStart: '',
         planningEnd: '',
+        programVersionId: '',
       });
       if (!initial) return;
       this.extraWindows.clear();
@@ -81,6 +91,7 @@ export class PlanningForm {
       this.form.patchValue({
         planningStart: initial.planningStart ?? '',
         planningEnd: initial.planningEnd ?? '',
+        programVersionId: initial.programVersionId ?? '',
         enrollmentIds: initial.enrollmentIds ?? [],
         groupIds: initial.groupIds ?? [],
         teacherIds: initial.teacherIds ?? [],
@@ -141,8 +152,15 @@ export class PlanningForm {
       if (v.planningEnd) inputs.planningEnd = v.planningEnd;
       if (inputs.planningStart && inputs.planningEnd && inputs.planningEnd < inputs.planningStart)
         throw new Error('Planning period ends before it starts.');
-      if (versions[0]) inputs.programVersionId = versions[0];
-      else if (catalog.programVersionId) inputs.programVersionId = catalog.programVersionId;
+      // AC-008: the programme is the administrator's choice. Without one it follows the chosen learners; a draft for
+      // groups only is never given a programme by guess.
+      if (v.programVersionId && versions[0] && v.programVersionId !== versions[0])
+        throw new Error(
+          'The chosen learners follow another programme version than the one selected.',
+        );
+      if (v.programVersionId) inputs.programVersionId = v.programVersionId;
+      else if (versions[0]) inputs.programVersionId = versions[0];
+      else if (this.programmes().length === 1) inputs.programVersionId = this.programmes()[0].id;
       if (v.startsAt && v.endsAt) {
         const startsAt = schoolTimeToUtc(v.startsAt),
           endsAt = schoolTimeToUtc(v.endsAt);

@@ -67,8 +67,11 @@ export class TrainingPage {
     const id = this.enrollment()?.programVersionId;
     return id ? this.auth.catalog()?.curricula?.[id] : undefined;
   });
-  /** Topics from the curriculum; teachers cannot read curricula, so known record topics are offered. */
+  /** Topics of the enrollment's programme as Learning Tracking returns them to this person. */
+  readonly enrollmentTopics = signal<{ id: string; name: string }[]>([]);
+  /** Topics to choose from: the enrollment's own, then the curriculum, then those of existing records. */
   readonly topics = computed(() => {
+    if (this.enrollmentTopics().length) return this.enrollmentTopics();
     const fromCurriculum = this.curriculum()?.topics;
     if (fromCurriculum?.length) return fromCurriculum;
     const ids = [...new Set(this.records().flatMap((r) => r.facts.topicIds))];
@@ -115,6 +118,15 @@ export class TrainingPage {
       this.readiness.set(null);
       this.assessmentDefinitionId.set('');
       this.assessmentDefinitions.set([]);
+      this.enrollmentTopics.set([]);
+      void this.api
+        .enrollmentTopics(id)
+        .then(
+          (rows) =>
+            this.enrollmentId() === id &&
+            this.enrollmentTopics.set(rows.map((t) => ({ id: t.topicId, name: t.name }))),
+        )
+        .catch(() => undefined);
       void this.load(id);
       void this.workspace.load();
     });

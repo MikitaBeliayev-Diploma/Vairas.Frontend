@@ -35,17 +35,15 @@ async function page(api: Record<string, unknown>) {
 describe('Notification texts (US-011, AC-027)', () => {
   it('shows the school text where one exists and the standard text elsewhere', async () => {
     const fixture = await page({
-      templates: vi
-        .fn()
-        .mockResolvedValue([
-          template,
-          {
-            ...template,
-            templateId: 't2',
-            audience: 'Teacher',
-            subjectTemplate: 'To the instructor',
-          },
-        ]),
+      templates: vi.fn().mockResolvedValue([
+        template,
+        {
+          ...template,
+          templateId: 't2',
+          audience: 'Teacher',
+          subjectTemplate: 'To the instructor',
+        },
+      ]),
       deliveries: vi.fn().mockResolvedValue([
         {
           notificationId: 'n1',

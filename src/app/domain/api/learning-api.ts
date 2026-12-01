@@ -28,6 +28,12 @@ export class LearningApi {
       '/api/v1/student-trainings/' + enrollmentId + '/assessment-definitions',
     );
   }
+  /** Topics of the programme the enrollment follows; readable by whoever may act on the enrollment. */
+  enrollmentTopics(enrollmentId: string) {
+    return this.api.quiet<{ topicId: string; name: string }[]>(
+      '/api/v1/student-trainings/' + enrollmentId + '/topics',
+    );
+  }
   theoryRoster(lessonId: string) {
     return this.api.get<{
       groupId: string;

@@ -78,15 +78,17 @@ describe('BookingForm reason (US-010 AC-024)', () => {
     expect(fixture.componentInstance.error()).toContain('500');
     expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('500');
   });
-  it('offers the reason for practical lessons only and never sends it for theory', () => {
+  it('offers the reason for an additional theory lesson too and applies the same limit', () => {
     const { fixture, form, theory } = setup();
-    expect(fixture.nativeElement.querySelector('#booking-reason')).not.toBeNull();
     form.patchValue({ reason: 'x'.repeat(LESSON_REASON_MAX + 1), groupId: 'g1' });
     fixture.componentInstance.setKind('Theory');
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('#booking-reason')).toBeNull();
+    expect(fixture.nativeElement.querySelector('#booking-reason')).not.toBeNull();
+    fixture.componentInstance.submit();
+    expect(theory).not.toHaveBeenCalled();
+    form.patchValue({ reason: '  Repeat of road signs  ' });
     fixture.componentInstance.submit();
     expect(theory).toHaveBeenCalledTimes(1);
-    expect('reason' in theory.mock.calls[0][0]).toBe(false);
+    expect(theory.mock.calls[0][0].reason).toBe('Repeat of road signs');
   });
 });

@@ -1,4 +1,5 @@
-﻿import {
+﻿import { neverArrived } from '../../shared/never-arrived';
+import {
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -177,6 +178,7 @@ export class SchedulePage implements OnInit {
           category: booking.category,
           startsAt: booking.startsAt,
           endsAt: booking.endsAt,
+          ...(booking.reason ? { reason: booking.reason } : {}),
         },
         this.key,
       );
@@ -185,6 +187,17 @@ export class SchedulePage implements OnInit {
       await this.store.load();
     });
   }
+  /** AC-021: the earlier states of any changed lesson, a cancelled one included. */
+  readonly historyOf = signal<{ lesson: Lesson; rows: LessonChange[] } | null>(null);
+  async showHistory(lesson: Lesson) {
+    try {
+      this.historyOf.set({ lesson, rows: await this.api.changes(lesson.lessonId) });
+    } catch {
+      this.feedback.fail('The history of this lesson could not be loaded.');
+    }
+  }
+  /** When the answer to the pending command was lost. */
+  private lostAt = 0;
   canManage(lesson: Lesson) {
     return lesson.status === 'Scheduled' && this.auth.has('Administrator');
   }
@@ -251,8 +264,14 @@ export class SchedulePage implements OnInit {
         await this.store.load();
         this.feedback.done('Operation outcome: ' + op.status);
       }
-    } catch {
-      /* Global error is shown; preserve pending identity. */
+    } catch (error) {
+      // The outcome stays unknown, except when the owner has no such operation long after the request was lost.
+      if (neverArrived(error, this.lostAt)) {
+        this.pending.set(null);
+        this.feedback.fail(
+          'The request did not reach the server. Nothing was changed; you can try again.',
+        );
+      }
     } finally {
       this.busy.set(false);
     }
@@ -263,13 +282,14 @@ export class SchedulePage implements OnInit {
       await task();
     } catch (error) {
       if (error instanceof HttpErrorResponse) {
-        if (outcomeUnknown(error.status, problemOf(error).code))
+        if (outcomeUnknown(error.status, problemOf(error).code)) {
+          this.lostAt = Date.now();
           this.pending.set({
             operationId: this.key,
             status: 'ReconciliationPending',
             lessonIds: [],
           });
-        else if (
+        } else if (
           error.status === 409 &&
           ['RESOURCE_UNAVAILABLE', 'BUSINESS_RULE_REJECTED'].includes(problemOf(error).code ?? '')
         ) {
