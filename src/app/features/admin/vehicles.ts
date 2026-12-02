@@ -1,3 +1,4 @@
+import { PeopleDirectory } from '../../shared/people';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -49,6 +50,7 @@ export class VehiclesPage implements OnInit {
   readonly m = new Mutations();
   readonly categories = LICENSE_CATEGORIES;
   readonly shortId = shortId;
+  readonly people = inject(PeopleDirectory);
   readonly schoolId = computed(() => this.auth.session()?.schoolId ?? '');
   readonly data = new Resource<{ vehicles: Vehicle[]; branches: Branch[]; teachers: Teacher[] }>(
     { vehicles: [], branches: [], teachers: [] },
@@ -93,7 +95,7 @@ export class VehiclesPage implements OnInit {
     const t = this.data.value().teachers.find((x) => x.teacherId === id);
     return t && t.userId === this.auth.profile()?.userId
       ? (this.auth.session()?.name ?? 'You')
-      : 'Teacher ' + shortId(id);
+      : this.people.teacher(id);
   }
   openEdit(v: Vehicle | 'new') {
     const branchId = this.data.value().branches.find((b) => b.status === 'Active')?.branchId ?? '';

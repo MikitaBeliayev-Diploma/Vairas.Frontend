@@ -1,3 +1,4 @@
+import { PeopleDirectory } from '../../shared/people';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -68,8 +69,9 @@ import { problemMessages } from '../../core/problem-messages';
             <div>
               <strong>{{ reason(r.reasonCode) }}</strong
               ><small
-                >{{ r.targetKind }} {{ shortId(r.targetId) }} · {{ r.subjectRole }} user
-                {{ shortId(r.subjectUserId) }} · raised {{ r.raisedAt | schoolDate }}</small
+                >{{ r.targetKind }} {{ shortId(r.targetId) }} · {{ r.subjectRole }}
+                {{ people.user(r.subjectUserId, 'user') }} · raised
+                {{ r.raisedAt | schoolDate }}</small
               >
             </div>
             <label class="sr-only" [for]="'note-' + r.reviewId">Resolution note</label>
@@ -163,13 +165,13 @@ import { problemMessages } from '../../core/problem-messages';
           <ng-template #body let-a>
             <tr>
               <td>{{ a.requestedAt | schoolDate }}</td>
-              <td>User {{ shortId(a.actorUserId) }}</td>
+              <td>{{ people.user(a.actorUserId) }}</td>
               <td>{{ a.channel === 'MCP' ? 'AI assistant' : a.channel }}</td>
               <td>{{ a.tool }}</td>
               <td>
                 @if (a.confirmedAt) {
                   {{ a.confirmedAt | schoolDate
-                  }}<small>by user {{ shortId(a.confirmedByUserId) }}</small>
+                  }}<small>by {{ people.user(a.confirmedByUserId, 'user') }}</small>
                 } @else {
                   <span class="muted">Not confirmed</span>
                 }
@@ -243,6 +245,7 @@ export class AuditPage implements OnInit {
   private readonly school = inject(SchoolAdminApi);
   readonly m = new Mutations();
   readonly shortId = shortId;
+  readonly people = inject(PeopleDirectory);
   private readonly schoolId = computed(() => this.auth.session()?.schoolId ?? '');
   readonly outcomes = [
     'AwaitingConfirmation',

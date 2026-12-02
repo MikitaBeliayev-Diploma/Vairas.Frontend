@@ -80,6 +80,23 @@ describe('PlanningForm', () => {
     expect(emit).not.toHaveBeenCalled();
     expect(fixture.componentInstance.error()).toContain('end after');
   });
+  it('saves a partial draft with a reversed window so the server can keep it with its problems (AC-084)', () => {
+    const fixture = setup();
+    const emit = vi.fn();
+    fixture.componentInstance.saved.subscribe(emit);
+    fixture.componentInstance.form.patchValue({
+      enrollmentIds: ['e'],
+      teacherIds: ['teacher'],
+      vehicleIds: ['vehicle'],
+      startsAt: '2030-01-15T13:00',
+      endsAt: '2030-01-15T12:00',
+    });
+    fixture.componentInstance.savePartial();
+    expect(fixture.componentInstance.error()).toBe('');
+    expect(emit).toHaveBeenCalledOnce();
+    const [window] = emit.mock.calls[0][0].windows;
+    expect(Date.parse(window.endsAt)).toBeLessThan(Date.parse(window.startsAt));
+  });
   it('serializes every selected resource without adding unselected group memberships', () => {
     const fixture = setup();
     fixture.componentRef.setInput('catalog', {

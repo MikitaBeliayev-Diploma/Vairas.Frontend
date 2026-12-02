@@ -136,6 +136,17 @@
                   >Review attendance</a
                 >
               }
+              @if (
+                lesson.kind === 'Practical' &&
+                lesson.enrollmentId &&
+                auth.has('Administrator', 'Instructor')
+              ) {
+                <!-- AC-028 / AC-059: the instructor of the lesson reaches the learner's record and progress from here,
+                     also when the learner is not in the instructor's group. -->
+                <a [routerLink]="['/training', lesson.enrollmentId]" class="text-link"
+                  >Training record</a
+                >
+              }
             </div>
           </td>
         </tr></ng-template

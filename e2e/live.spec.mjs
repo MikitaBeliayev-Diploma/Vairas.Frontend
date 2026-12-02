@@ -272,7 +272,11 @@ function vilniusLocal(date) {
     .format(date)
     .replace(' ', 'T');
 }
-const learnerLabel = () => 'Learner ' + state.participants.studentId.slice(0, 8);
+// An administrator sees people by name (Synthetic <role> in the scenario data); without a name the page shows the
+// short identifier. Either label identifies the same person.
+const person = (kind, id, lastName) =>
+  new RegExp('^(?:' + kind + ' ' + id.slice(0, 8) + '|Synthetic ' + lastName + ')');
+const learnerLabel = () => person('Learner', state.participants.studentId, 'student');
 
 test(
   'additional-lesson reason is refused without an outstanding requirement (AC-025); the booking without it reaches the teacher',
@@ -294,16 +298,13 @@ test(
     // Earlier tests add branches; the scenario's teacher and vehicle belong to the synthetic branch.
     await dialog.getByLabel('Branch').selectOption({ label: 'Synthetic branch' });
     await dialog.getByRole('combobox', { name: 'Learner' }).click();
-    await admin.page
-      .getByRole('listbox')
-      .getByRole('option', { name: new RegExp('^' + learnerLabel()) })
-      .click();
+    await admin.page.getByRole('listbox').getByRole('option', { name: learnerLabel() }).click();
     await dialog.getByRole('combobox', { name: 'Instructor' }).click();
     // The school may have further teachers (acceptance fixtures); the scenario teacher is the one asserted below.
     await admin.page
       .getByRole('listbox')
       .getByRole('option', {
-        name: new RegExp('^Teacher ' + state.participants.teacherId.slice(0, 8)),
+        name: person('Teacher', state.participants.teacherId, 'teacher'),
       })
       .click();
     await dialog.getByRole('combobox', { name: 'Vehicle' }).click();
@@ -675,8 +676,8 @@ test(
       ).click();
       await page.keyboard.press('Escape');
     };
-    await pick('enrollmentIds', new RegExp('^Learner ' + state.uilearnerStudentId.slice(0, 8)));
-    await pick('teacherIds', new RegExp('^Teacher ' + state.participants.teacherId.slice(0, 8)));
+    await pick('enrollmentIds', person('Learner', state.uilearnerStudentId, 'uilearner'));
+    await pick('teacherIds', person('Teacher', state.participants.teacherId, 'teacher'));
     await pick('vehicleIds');
     const day = new Date(Date.now() + 50 * 86400000);
     day.setUTCHours(8, 0, 0, 0);

@@ -1,3 +1,4 @@
+import { PeopleDirectory } from '../../shared/people';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -167,7 +168,8 @@ const AUDIENCES: { code: string; label: string }[] = [
             <div>
               <strong>{{ typeLabel(n.type) }}</strong>
               <small
-                >to user {{ shortId(n.recipientUserId) }} · planned {{ n.scheduledAt | schoolDate }}
+                >to {{ people.user(n.recipientUserId, 'user') }} · planned
+                {{ n.scheduledAt | schoolDate }}
                 @if (n.sentAt) {
                   · sent {{ n.sentAt | schoolDate }}
                 }
@@ -191,6 +193,7 @@ export class NotificationTemplatesPage implements OnInit {
   readonly types = TYPES;
   readonly audiences = AUDIENCES;
   readonly shortId = shortId;
+  readonly people = inject(PeopleDirectory);
   readonly placeholders = '{{schoolName}}, {{appLink}}, {{startsAt}}, {{endsAt}}';
   private readonly schoolId = computed(() => this.auth.session()?.schoolId ?? '');
   readonly templates = new Resource<NotificationTemplate[]>([], () =>

@@ -38,7 +38,7 @@
         <tr>
           <td>
             <strong>{{
-              isMe(row) ? auth.session()?.name + ' (you)' : 'User ' + shortId(row.userId)
+              isMe(row) ? auth.session()?.name + ' (you)' : people.user(row.userId)
             }}</strong
             ><br /><small class="muted">{{ row.userId }}</small>
             @if (teacherOf(row); as t) {
@@ -97,7 +97,7 @@
     @for (i of invitations.value(); track i.invitationId) {
       <div class="record-row">
         <div>
-          <strong>{{ i.role }} · user {{ shortId(i.targetUserId) }}</strong
+          <strong>{{ i.role }} · {{ people.user(i.targetUserId, 'user') }}</strong
           ><small
             >Issued {{ i.createdAt | schoolDate }} · expires {{ i.expiresAt | schoolDate }}</small
           >

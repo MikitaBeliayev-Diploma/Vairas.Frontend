@@ -89,6 +89,14 @@ export const problemMessages: Record<string, string> = {
   PRACTICAL_RECORD_EXISTS: 'This lesson already has a practical record. Open it to correct it.',
   THEORY_RECORD_EXISTS: 'This lesson already has a theory record. Open it to correct it.',
   TOPIC_PROGRAMME_MISMATCH: 'The topic does not belong to the learner’s programme.',
+  PROGRAMME_VERSION_UNVERIFIED:
+    'The programme version is not legally verified or not in effect. Choose a verified version.',
+  VEHICLE_NOT_ELIGIBLE:
+    'The vehicle cannot be used with this instructor, branch or licence category.',
+  RESERVATION_AUTHORITY_UNAVAILABLE:
+    'Availability across schools cannot be checked right now. Nothing was booked; try again later.',
+  CONFIRMATION_NOT_PENDING:
+    'You already confirmed this version. Ask the school to correct the record if the facts are wrong.',
   DISPUTED_VERSION_CLOSED: 'This version was disputed. Correct the record to create a new version.',
   READINESS_REQUIREMENTS_NOT_SATISFIED:
     'Readiness cannot be approved: not all prerequisites are satisfied.',

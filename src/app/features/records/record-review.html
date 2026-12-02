@@ -51,7 +51,10 @@
     and requires fresh confirmations.
   </p>
   @if (alreadyConfirmed()) {
-    <div class="feedback success" role="status">You confirmed this fact version.</div>
+    <div class="feedback success" role="status">
+      You confirmed this fact version. If the facts turn out to be wrong, ask the school to correct
+      the record; a corrected version asks for your confirmation again.
+    </div>
   }
   @if (canConfirm()) {
     <p-button
@@ -60,7 +63,7 @@
       (onClick)="confirm()"
     />
   }
-  @if (role() === 'Student' && !['Disputed', 'Invalid'].includes(record().status)) {
+  @if (canDispute()) {
     <div class="dispute-form">
       <label for="dispute-reason">Something needs correcting?</label
       ><textarea

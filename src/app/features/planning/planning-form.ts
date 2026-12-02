@@ -128,9 +128,14 @@ export class PlanningForm {
         v.groupIds.some((id) => !catalog.groups?.some((group) => group.id === id))
       )
         throw new Error('Select resources available in this school.');
+      // AC-009 / AC-084: a partial save keeps what was entered, even when it is wrong; the server stores the draft with its
+      // named problems. Only a draft meant for submission is stopped here.
+      const problem = (message: string) => {
+        if (complete) throw new Error(message);
+      };
       const versions = [...new Set(enrollments.map((e) => e.programVersionId).filter(Boolean))];
       if (versions.length > 1)
-        throw new Error('Choose enrollments with the same programme version for this request.');
+        problem('Choose enrollments with the same programme version for this request.');
       if (
         complete &&
         ((!v.enrollmentIds.length && !v.groupIds.length) ||
@@ -151,13 +156,11 @@ export class PlanningForm {
       if (v.planningStart) inputs.planningStart = v.planningStart;
       if (v.planningEnd) inputs.planningEnd = v.planningEnd;
       if (inputs.planningStart && inputs.planningEnd && inputs.planningEnd < inputs.planningStart)
-        throw new Error('Planning period ends before it starts.');
+        problem('Planning period ends before it starts.');
       // AC-008: the programme is the administrator's choice. Without one it follows the chosen learners; a draft for
       // groups only is never given a programme by guess.
       if (v.programVersionId && versions[0] && v.programVersionId !== versions[0])
-        throw new Error(
-          'The chosen learners follow another programme version than the one selected.',
-        );
+        problem('The chosen learners follow another programme version than the one selected.');
       if (v.programVersionId) inputs.programVersionId = v.programVersionId;
       else if (versions[0]) inputs.programVersionId = versions[0];
       else if (this.programmes().length === 1) inputs.programVersionId = this.programmes()[0].id;
@@ -165,13 +168,13 @@ export class PlanningForm {
         const startsAt = schoolTimeToUtc(v.startsAt),
           endsAt = schoolTimeToUtc(v.endsAt);
         if (Date.parse(endsAt) <= Date.parse(startsAt) || Date.parse(startsAt) <= Date.now())
-          throw new Error('Choose a future window with an end after its start.');
+          problem('Choose a future window with an end after its start.');
         inputs.windows = [{ startsAt, endsAt }];
         for (const window of this.extraWindows.getRawValue()) {
           const start = schoolTimeToUtc(window.startsAt),
             end = schoolTimeToUtc(window.endsAt);
           if (Date.parse(end) <= Date.parse(start) || Date.parse(start) <= Date.now())
-            throw new Error('Every availability window needs a future start and a later end.');
+            problem('Every availability window needs a future start and a later end.');
           inputs.windows.push({ startsAt: start, endsAt: end });
         }
         inputs.planningStart =
@@ -186,7 +189,7 @@ export class PlanningForm {
             .sort()
             .at(-1)!;
         if (inputs.planningEnd < inputs.planningStart)
-          throw new Error('Planning period ends before it starts.');
+          problem('Planning period ends before it starts.');
       }
       this.saved.emit(inputs);
     } catch (error) {

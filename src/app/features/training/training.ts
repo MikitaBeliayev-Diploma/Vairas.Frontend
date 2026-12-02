@@ -64,7 +64,7 @@ export class TrainingPage {
     this.auth.enrollments().find((e) => e.enrollmentId === this.enrollmentId()),
   );
   readonly curriculum = computed(() => {
-    const id = this.enrollment()?.programVersionId;
+    const id = this.enrollment()?.programVersionId || this.progress()?.programVersionId;
     return id ? this.auth.catalog()?.curricula?.[id] : undefined;
   });
   /** Topics of the enrollment's programme as Learning Tracking returns them to this person. */
@@ -139,7 +139,9 @@ export class TrainingPage {
       const [progress, records, definitions] = await Promise.all([
         this.api.progress(id),
         this.api.records(id),
-        this.api.assessmentDefinitions(id),
+        // Definitions are for those who assess; an instructor connected to the learner only by a lesson may not read
+        // them, and the progress and records still load (AC-059).
+        this.api.assessmentDefinitions(id).catch(() => []),
       ]);
       if (!this.destroy.destroyed && generation === this.generation) {
         this.progress.set(progress);
@@ -178,12 +180,18 @@ export class TrainingPage {
             `The lesson lasted ${Math.floor(actual)} minutes. Explain why fewer teaching minutes are recorded.`,
           );
       }
-      const enrollment = this.enrollment()!;
+      // AC-028: an instructor who taught the lesson but does not teach the learner's group has no catalog entry for the
+      // enrollment; the lesson and the progress carry the same identifiers.
+      const enrollment = this.enrollment();
+      const programVersionId = enrollment?.programVersionId || this.progress()?.programVersionId;
+      const schoolId = enrollment?.schoolId ?? this.auth.session()?.schoolId;
+      if (!programVersionId || !schoolId)
+        throw new Error('The programme of this enrollment is not known yet. Reload the page.');
       await this.api.create({
-        schoolId: enrollment.schoolId,
-        enrollmentId: enrollment.enrollmentId,
+        schoolId,
+        enrollmentId: this.enrollmentId(),
         lessonId: l.lessonId,
-        programVersionId: enrollment.programVersionId,
+        programVersionId,
         sourceSnapshotId: source.sourceSnapshotId,
         trainingMinutes: v.trainingMinutes,
         distanceKm: v.distanceKm,

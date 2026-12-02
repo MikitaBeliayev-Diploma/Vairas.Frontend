@@ -21,7 +21,10 @@ async function page(api: Record<string, unknown>) {
     imports: [NotificationTemplatesPage],
     providers: [
       { provide: NotificationsApi, useValue: api },
-      { provide: SessionStore, useValue: { session: signal({ schoolId: 'school' }) } },
+      {
+        provide: SessionStore,
+        useValue: { session: signal({ schoolId: 'school' }), catalog: signal(null) },
+      },
       { provide: Feedback, useValue: { ok: vi.fn(), fail: vi.fn(), problem: vi.fn() } },
     ],
   });

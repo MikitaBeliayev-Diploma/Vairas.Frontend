@@ -6,6 +6,7 @@ import {
   CatalogCurriculum,
   Group,
   SchoolEnrollment,
+  SchoolPerson,
   Teacher,
   Workspace,
   Enrollment,
@@ -65,7 +66,7 @@ export class SchoolApi {
     const workspace = schools.find((s) => s.schoolId === schoolId);
     const admin = !!workspace?.roles.includes('Administrator');
     const base = '/api/v1/schools/' + schoolId;
-    const [rows, branches, groups, teachers, vehicles] = await Promise.all([
+    const [rows, branches, groups, teachers, vehicles, people] = await Promise.all([
       this.api.get<SchoolEnrollment[]>(base + '/enrollments'),
       this.api.quiet<Branch[]>(base + '/branches'),
       this.api.quiet<Group[]>(base + '/groups'),
@@ -73,7 +74,15 @@ export class SchoolApi {
       admin
         ? this.api.quiet<{ items: Vehicle[] }>(base + '/vehicles?limit=100')
         : Promise.resolve({ items: [] as Vehicle[] }),
+      // Names are a convenience: without them the pages fall back to short identifiers.
+      admin
+        ? this.api.quiet<SchoolPerson[]>(base + '/people').catch(() => [] as SchoolPerson[])
+        : Promise.resolve<SchoolPerson[]>([]),
     ]);
+    const nameOf = (p: SchoolPerson | undefined) =>
+      p ? (p.firstName + ' ' + p.lastName).trim() : undefined;
+    const byStudent = new Map(people.filter((p) => p.studentId).map((p) => [p.studentId!, p]));
+    const byTeacher = new Map(people.filter((p) => p.teacherId).map((p) => [p.teacherId!, p]));
     const versionIds = [
       ...new Set(rows.map((e) => e.programVersionId).filter((v): v is string => !!v)),
     ];
@@ -94,7 +103,10 @@ export class SchoolApi {
     const first = Object.values(curricula)[0];
     const teacherRows = teachers.map((t) => ({
       id: t.teacherId,
-      name: t.userId === me.userId ? (me.name ?? 'You') : 'Teacher ' + shortId(t.teacherId),
+      name:
+        t.userId === me.userId
+          ? (me.name ?? 'You')
+          : (nameOf(byTeacher.get(t.teacherId)) ?? 'Teacher ' + shortId(t.teacherId)),
     }));
     if (
       me.teacherId &&
@@ -115,7 +127,7 @@ export class SchoolApi {
         name:
           me.studentId && e.studentId === me.studentId
             ? (me.name ?? 'My enrollment')
-            : 'Learner ' + shortId(e.studentId),
+            : (nameOf(byStudent.get(e.studentId)) ?? 'Learner ' + shortId(e.studentId)),
         programVersionId: e.programVersionId ?? '',
         groupId: e.groupId ?? '',
       })),
@@ -136,6 +148,7 @@ export class SchoolApi {
         .filter((g) => !g.endedAt)
         .map((g) => ({ id: g.groupId, name: g.name, categoryCode: g.categoryCode })),
       curricula,
+      people,
     };
   }
   enrollments() {

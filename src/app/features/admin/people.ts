@@ -1,4 +1,5 @@
-﻿import {
+﻿import { PeopleDirectory } from '../../shared/people';
+import {
   ChangeDetectionStrategy,
   Component,
   effect,
@@ -42,6 +43,7 @@ export class PeoplePage {
   private readonly fb = inject(FormBuilder);
   readonly m = new Mutations();
   readonly shortId = shortId;
+  readonly people = inject(PeopleDirectory);
   readonly categories = LICENSE_CATEGORIES;
   readonly roles: SchoolRole[] = ['Teacher', 'Administrator', 'Student'];
   readonly schoolId = computed(() => this.auth.session()?.schoolId ?? '');

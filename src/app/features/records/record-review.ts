@@ -47,6 +47,13 @@ export class RecordReview {
       !['Disputed', 'Invalid'].includes(this.record().status) &&
       !this.alreadyConfirmed(),
   );
+  /** AC-032: a student who confirmed this version can no longer dispute it; the school corrects the record instead. */
+  readonly canDispute = computed(
+    () =>
+      this.role() === 'Student' &&
+      !['Disputed', 'Invalid'].includes(this.record().status) &&
+      !this.alreadyConfirmed(),
+  );
   confirm() {
     if (!this.busy() && this.canConfirm()) this.confirmed.emit();
   }
@@ -60,11 +67,6 @@ export class RecordReview {
       this.error.set('Use no more than 1000 characters.');
       return;
     }
-    if (
-      this.role() === 'Student' &&
-      !this.busy() &&
-      !['Disputed', 'Invalid'].includes(this.record().status)
-    )
-      this.disputed.emit(this.reason().trim());
+    if (!this.busy() && this.canDispute()) this.disputed.emit(this.reason().trim());
   }
 }

@@ -64,7 +64,7 @@
       <ng-template #body let-e>
         <tr>
           <td>
-            <strong>Student {{ shortId(e.studentId) }}</strong
+            <strong>{{ people.student(e.studentId) }}</strong
             ><br /><small class="muted" [title]="e.studentId">{{ e.studentId }}</small>
           </td>
           <td>{{ e.licenseCategory }}</td>

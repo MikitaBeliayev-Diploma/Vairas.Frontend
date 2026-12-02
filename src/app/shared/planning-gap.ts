@@ -21,6 +21,10 @@ const GAPS: Record<string, string> = {
   'Planning:ENROLLMENT_PROGRAMME_MISMATCH':
     'A selected learner follows another programme version than the draft.',
   'Planning:NO_ELIGIBLE_PARTICIPANTS': 'A selected group has nobody who can be planned.',
+  'Planning:VEHICLE_NOT_ELIGIBLE':
+    'A selected vehicle cannot be used with the chosen instructors, branch or licence category.',
+  'Planning:PROGRAMME_VERSION_UNVERIFIED':
+    'The programme version is not legally verified or not in effect for the planning period.',
   'Planning:CHECK_UNAVAILABLE':
     'The draft could not be checked against Learning Tracking when it was saved. Save it again to repeat the check.',
 };

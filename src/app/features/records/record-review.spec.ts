@@ -62,6 +62,20 @@ describe('RecordReview', () => {
     f.componentInstance.confirm();
     expect(emit).not.toHaveBeenCalled();
   });
+  it('does not offer a dispute after the student confirmed the version (AC-032)', () => {
+    const f = setup({
+      ...record,
+      responses: [...record.responses, { role: 'Student', response: 'Confirm', factVersion: 2 }],
+    });
+    const emit = vi.fn();
+    f.componentInstance.disputed.subscribe(emit);
+    expect(f.componentInstance.canDispute()).toBe(false);
+    expect(f.nativeElement.querySelector('#dispute-reason')).toBeNull();
+    expect(f.nativeElement.textContent).toContain('ask the school to correct');
+    f.componentInstance.reason.set('Changed my mind');
+    f.componentInstance.dispute();
+    expect(emit).not.toHaveBeenCalled();
+  });
   it('does not carry a participant confirmation into a corrected fact version', () => {
     const f = setup({
       ...record,

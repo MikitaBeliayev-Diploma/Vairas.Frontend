@@ -1,3 +1,4 @@
+import { PeopleDirectory } from '../../shared/people';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -51,6 +52,7 @@ export class SchoolSetupPage implements OnInit {
   readonly m = new Mutations();
   readonly categories = LICENSE_CATEGORIES;
   readonly shortId = shortId;
+  readonly people = inject(PeopleDirectory);
   readonly data = new Resource<SetupData>(
     { school: null, branches: [], groups: [], teachers: [] },
     async () => {
@@ -104,7 +106,7 @@ export class SchoolSetupPage implements OnInit {
   teacherLabel(t: Teacher) {
     return t.userId === this.auth.profile()?.userId
       ? (this.auth.session()?.name ?? 'You')
-      : 'Teacher ' + shortId(t.teacherId);
+      : this.people.teacher(t.teacherId);
   }
   openRename() {
     this.schoolForm.reset({ name: this.data.value().school?.name ?? '' });

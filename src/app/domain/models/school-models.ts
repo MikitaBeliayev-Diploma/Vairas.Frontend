@@ -27,6 +27,18 @@ export interface Catalog {
   branches?: { id: string; name: string }[];
   groups?: { id: string; name: string; categoryCode: string | null }[];
   curricula?: Record<string, CatalogCurriculum>;
+  /** Names of the people of the school; loaded for an administrator only, empty otherwise. */
+  people?: SchoolPerson[];
+}
+
+/** A person of the school as its administrator sees them (`GET /schools/{id}/people`). No contacts. */
+export interface SchoolPerson {
+  userId: string;
+  firstName: string;
+  lastName: string;
+  roles: string[];
+  studentId: string | null;
+  teacherId: string | null;
 }
 
 export interface CatalogCurriculum {

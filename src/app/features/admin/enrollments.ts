@@ -1,3 +1,4 @@
+import { PeopleDirectory } from '../../shared/people';
 import { PlanningGapPipe } from '../../shared/planning-gap';
 import {
   ChangeDetectionStrategy,
@@ -63,6 +64,7 @@ export class EnrollmentsAdminPage implements OnInit {
   readonly categories = LICENSE_CATEGORIES;
   readonly terminalStatuses = ['Completed', 'Withdrawn', 'Transferred', 'Cancelled'];
   readonly shortId = shortId;
+  readonly people = inject(PeopleDirectory);
   readonly data = new Resource<EnrollmentData>(
     { enrollments: [], groups: [], versions: [], planning: null },
     async () => {
@@ -270,7 +272,7 @@ export class EnrollmentsAdminPage implements OnInit {
   /** The learner of an enrollment as the page lists it. */
   learnerOf(enrollmentId: string) {
     const row = this.data.value().enrollments.find((e) => e.enrollmentId === enrollmentId);
-    return row ? 'Student ' + shortId(row.studentId) : 'Enrollment ' + shortId(enrollmentId);
+    return row ? this.people.student(row.studentId) : 'Enrollment ' + shortId(enrollmentId);
   }
   async removeGroup(e: SchoolEnrollment) {
     if (await this.m.run(() => this.school.removeFromGroup(e), 'Removed from group.'))
