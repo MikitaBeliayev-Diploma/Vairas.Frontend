@@ -1194,3 +1194,8 @@ nav a.active {
 .theory-roster td {
   overflow-wrap: anywhere;
 }
+
+/* Filters placed directly in a panel, below its header. */
+.panel-filters {
+  padding: 1rem 1.5rem 0.5rem;
+}

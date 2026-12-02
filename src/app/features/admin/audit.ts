@@ -101,7 +101,7 @@ import { problemMessages } from '../../core/problem-messages';
         </div>
         <p-button label="Refresh" [text]="true" (onClick)="reload()" />
       </div>
-      <div class="form-grid">
+      <div class="form-grid panel-filters">
         <div class="field">
           <label for="audit-outcome">Outcome</label
           ><select

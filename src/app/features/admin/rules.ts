@@ -155,7 +155,13 @@ export const RULE_TYPES = [
               <app-status [value]="r.status" /> Rule {{ r.ruleId }} · revision {{ r.revision }}
               @if (r.ruleType) {
                 <small>
-                  {{ r.ruleType }}: {{ r.value }} {{ r.unit }} · {{ r.severity }} ·
+                  {{ r.ruleType
+                  }}{{
+                    r.value !== null && r.value !== undefined
+                      ? ': ' + r.value + ' ' + (r.unit ?? '')
+                      : ''
+                  }}
+                  · {{ r.severity }} ·
                   {{ r.sourceKind === 'Legal' ? 'legal rule' : 'school rule' }} · applies to
                   {{ r.scopeKind === 'School' ? 'the whole school' : scopeName(r) }}
                   @if (r.effectiveFrom) {

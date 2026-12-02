@@ -27,6 +27,11 @@
         @for (item of planning.missingItems; track item) {
           <li>{{ item | planningGap }}</li>
         }
+        @for (gap of planning.enrollments ?? []; track gap.enrollmentId) {
+          @for (item of gap.missingItems; track item) {
+            <li>{{ learnerOf(gap.enrollmentId) }}: {{ item | planningGap }}</li>
+          }
+        }
       </ul>
     }
   </section>

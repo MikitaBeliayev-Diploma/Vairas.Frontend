@@ -267,6 +267,11 @@ export class EnrollmentsAdminPage implements OnInit {
       );
     if (done) await this.refresh();
   }
+  /** The learner of an enrollment as the page lists it. */
+  learnerOf(enrollmentId: string) {
+    const row = this.data.value().enrollments.find((e) => e.enrollmentId === enrollmentId);
+    return row ? 'Student ' + shortId(row.studentId) : 'Enrollment ' + shortId(enrollmentId);
+  }
   async removeGroup(e: SchoolEnrollment) {
     if (await this.m.run(() => this.school.removeFromGroup(e), 'Removed from group.'))
       await this.refresh();
