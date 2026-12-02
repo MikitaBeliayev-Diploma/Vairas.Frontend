@@ -6,18 +6,28 @@ import { chromium } from 'playwright-core';
 
 const baseURL = process.env.LIVE_URL ?? 'https://localhost:4200';
 const state = JSON.parse(
-  await fs.readFile(new URL('../../Backend/local/.state/scenario-state.json', import.meta.url), 'utf8'),
+  await fs.readFile(
+    new URL('../../Backend/local/.state/scenario-state.json', import.meta.url),
+    'utf8',
+  ),
 );
-const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge', headless: true });
+const browser = await chromium.launch({
+  channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge',
+  headless: true,
+});
 await fs.mkdir('test-results', { recursive: true });
 const problems = [];
 
 async function session(role) {
-  const context = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1440, height: 900 } });
+  const context = await browser.newContext({
+    ignoreHTTPSErrors: true,
+    viewport: { width: 1440, height: 900 },
+  });
   const page = await context.newPage();
   const seen = [];
   page.on('response', (r) => {
-    if (r.url().includes('/api/') && r.status() >= 400) seen.push(r.status() + ' ' + r.request().method() + ' ' + new URL(r.url()).pathname);
+    if (r.url().includes('/api/') && r.status() >= 400)
+      seen.push(r.status() + ' ' + r.request().method() + ' ' + new URL(r.url()).pathname);
   });
   page.on('pageerror', (e) => seen.push('script error: ' + e.message));
   page.on('console', (m) => {
@@ -47,10 +57,14 @@ async function step(name, s, action) {
   } catch (error) {
     problems.push(name + ': ' + String(error.message).split('\n')[0]);
   }
-  const banners = await s.page.locator('main .feedback.error, main [role="alert"]').allTextContents();
+  const banners = await s.page
+    .locator('main .feedback.error, main [role="alert"]')
+    .allTextContents();
   await s.page.screenshot({ path: 'test-results/review-' + name + '.png', fullPage: true });
   const note = [...s.seen, ...banners.filter((b) => b.trim()).map((b) => 'banner: ' + b.trim())];
-  console.log((note.length ? 'NOTE ' : 'OK   ') + name + (note.length ? ' -- ' + note.join(' | ') : ''));
+  console.log(
+    (note.length ? 'NOTE ' : 'OK   ') + name + (note.length ? ' -- ' + note.join(' | ') : ''),
+  );
 }
 
 const admin = await session('administrator');
@@ -62,11 +76,17 @@ await step('notifications', admin, async () => {
   await a.getByRole('heading', { name: 'Delivery' }).waitFor();
 });
 await step('notifications-edit-teacher', admin, async () => {
-  await a.getByRole('button', { name: /instructors/ }).first().click();
+  await a
+    .getByRole('button', { name: /instructors/ })
+    .first()
+    .click();
   await a.getByLabel('Subject').waitFor();
 });
 await step('audit', admin, async () => {
-  await a.getByRole('button', { name: 'Cancel' }).click().catch(() => {});
+  await a
+    .getByRole('button', { name: 'Cancel' })
+    .click()
+    .catch(() => {});
   await open(a, '/admin/audit');
   await a.getByRole('heading', { name: 'Assistant audit' }).waitFor();
 });
@@ -94,7 +114,8 @@ await step('schedule', admin, async () => {
 });
 await step('schedule-history', admin, async () => {
   const history = a.getByRole('button', { name: 'History' }).first();
-  if (!(await history.count())) throw new Error('no lesson with a History button in the visible range');
+  if (!(await history.count()))
+    throw new Error('no lesson with a History button in the visible range');
   await history.click();
   await a.getByText('Earlier states of the lesson').waitFor();
 });
@@ -102,7 +123,10 @@ await step('booking-theory-reason', admin, async () => {
   await a.keyboard.press('Escape');
   const book = a.getByRole('button', { name: /Book/ }).first();
   await book.click();
-  const theory = a.getByRole('radio', { name: /Theory/ }).or(a.getByRole('button', { name: /^Theory/ })).first();
+  const theory = a
+    .getByRole('radio', { name: /Theory/ })
+    .or(a.getByRole('button', { name: /^Theory/ }))
+    .first();
   await theory.click();
   await a.locator('#booking-reason').waitFor();
 });
@@ -113,5 +137,10 @@ await step('teacher-training', teacher, async () => {
   await teacher.page.waitForLoadState('networkidle');
 });
 
-console.log('\n' + (problems.length ? 'STEPS THAT DID NOT COMPLETE:\n' + problems.join('\n') : 'All steps completed.'));
+console.log(
+  '\n' +
+    (problems.length
+      ? 'STEPS THAT DID NOT COMPLETE:\n' + problems.join('\n')
+      : 'All steps completed.'),
+);
 await browser.close();
