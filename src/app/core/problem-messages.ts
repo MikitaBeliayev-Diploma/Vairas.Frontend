@@ -146,8 +146,6 @@ export const problemMessages: Record<string, string> = {
   AUTHORIZATION_EXPIRED: 'The permission check took too long and expired. Try again.',
   AUTHORITY_EXPIRED: 'The permission check took too long and expired. Try again.',
   ADMISSION_EXPIRED: 'The permission check took too long and expired. Try again.',
-  CROSS_SCHOOL_PROCESSING_DISABLED:
-    'Scheduling is switched off in this environment until processing of real personal data is approved.',
   CROSS_MIDNIGHT_SESSION: 'A lesson cannot run across midnight. Choose a time within one day.',
   TIMESTAMP_PRECISION_UNSUPPORTED: 'Use whole seconds for the start and end time.',
   ROSTER_CHANGED: 'The group roster changed. Reload and try again.',
