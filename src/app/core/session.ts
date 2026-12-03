@@ -37,6 +37,28 @@ function writeStored(value: StoredSession | null) {
     /* Storage can be unavailable (private mode); the session then lasts until reload. */
   }
 }
+/** A refusal that says "try again later": rate limit, an unavailable service or no connection. */
+export function isTransient(error: unknown) {
+  return error instanceof HttpErrorResponse && [0, 429, 502, 503].includes(error.status);
+}
+/** Runs a request again after a transient refusal, waiting as advertised by Retry-After (bounded), at most 4 tries: enough to outlast a one-minute rate-limit window. */
+export async function retryTransient<T>(
+  action: () => Promise<T>,
+  attempts = 4,
+  maxWaitMs = 25000,
+): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await action();
+    } catch (error) {
+      if (!isTransient(error) || attempt >= attempts) throw error;
+      const advertised = Number((error as HttpErrorResponse).headers?.get('Retry-After'));
+      const wait =
+        Number.isFinite(advertised) && advertised > 0 ? advertised * 1000 : 1000 * attempt;
+      await new Promise((resolve) => setTimeout(resolve, Math.min(wait, maxWaitMs)));
+    }
+  }
+}
 export function roleFor(workspace: Workspace | undefined): Role {
   if (!workspace) return 'Student';
   return workspace.roles.includes('Administrator')
@@ -121,18 +143,24 @@ export class SessionStore {
   restore(): Promise<boolean> {
     if (this.session()) return Promise.resolve(true);
     this.restoreTask ??= (async () => {
+      const stored = readStored();
       try {
-        const stored = readStored();
         if (!stored?.refreshToken) return false;
         this.isBusy.set(true);
         writeStored(null);
-        const tokens = await this.auth.refresh(stored.refreshToken);
+        // A reload must not sign the user out because the gateway briefly refused a request (rate limit or an
+        // unavailable service): such a refusal is retried after the advertised wait (R.27).
+        const tokens = await retryTransient(() => this.auth.refresh(stored.refreshToken));
         this.refreshToken = tokens.refreshToken;
         this.startSession(tokens.accessToken, stored.sessionId);
-        await this.loadIdentity('', '', stored.schoolId, stored.enrollmentId);
+        await retryTransient(() => this.loadIdentity('', '', stored.schoolId, stored.enrollmentId));
         return true;
-      } catch {
+      } catch (error) {
+        // A transient refusal did not consume the refresh token (or the rotated one is already stored): keep it, so
+        // the next reload can continue the session. A definitive refusal ends it.
+        const keep = isTransient(error) ? (readStored() ?? stored) : null;
         this.reset();
+        if (keep) writeStored(keep);
         return false;
       } finally {
         this.isBusy.set(false);

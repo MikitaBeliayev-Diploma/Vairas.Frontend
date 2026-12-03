@@ -218,6 +218,27 @@
             </div>
           </form>
         }
+        @if (decisionHistory().length) {
+          <h3 class="subheading">Decision history</h3>
+          <ul class="requirement-list" aria-label="Readiness decision history">
+            @for (d of decisionHistory(); track d.decisionId) {
+              <li>
+                <app-status [value]="d.decision" /> {{ d.decidedAt | schoolDate }} · {{ d.reason }}
+                @if (d.current) {
+                  <small class="muted"> · current</small>
+                }
+                @if (d.invalidatedAt) {
+                  <small class="muted">
+                    · invalidated {{ d.invalidatedAt | schoolDate }}
+                    @if (d.invalidationReason) {
+                      ({{ d.invalidationReason }})
+                    }
+                  </small>
+                }
+              </li>
+            }
+          </ul>
+        }
       }
     </section>
     <app-assessments-panel

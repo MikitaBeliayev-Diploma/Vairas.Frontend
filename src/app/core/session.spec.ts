@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { SessionStore } from './session';
+import { SessionStore, isTransient, retryTransient } from './session';
+import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { AuthenticationApi } from './authentication-api';
 import { SchoolApi } from '../domain/api/school-api';
 import { UserApi } from '../domain/api/user-api';
@@ -194,5 +195,55 @@ describe('SessionStore school context', () => {
     expect(store.catalog()).toBeNull();
     expect(TestBed.inject(ApiContext).schoolId()).toBe('');
     expect(store.busy()).toBe(false);
+  });
+});
+
+describe('Transient refusals during session restore (R.27)', () => {
+  const refused = (status: number, retryAfter?: string) =>
+    new HttpErrorResponse({
+      status,
+      headers: retryAfter ? new HttpHeaders({ 'Retry-After': retryAfter }) : undefined,
+    });
+  it('treats rate limits and unavailable services as transient, not an expired session', () => {
+    expect([0, 429, 502, 503].map((s) => isTransient(refused(s)))).toEqual([
+      true,
+      true,
+      true,
+      true,
+    ]);
+    expect([400, 401, 403, 404, 409].some((s) => isTransient(refused(s)))).toBe(false);
+  });
+  it('retries a transient refusal after the advertised wait and stops at a definitive one', async () => {
+    const action = vi
+      .fn<() => Promise<string>>()
+      .mockRejectedValueOnce(refused(429, '1'))
+      .mockResolvedValueOnce('ok');
+    await expect(retryTransient(action, 3, 5)).resolves.toBe('ok');
+    expect(action).toHaveBeenCalledTimes(2);
+    const denied = vi.fn<() => Promise<string>>().mockRejectedValue(refused(401));
+    await expect(retryTransient(denied, 3, 5)).rejects.toBeInstanceOf(HttpErrorResponse);
+    expect(denied).toHaveBeenCalledOnce();
+  });
+  it('keeps the stored refresh token when restore is refused only transiently', async () => {
+    const stored = {
+      refreshToken: 'unused-refresh',
+      sessionId: 's',
+      schoolId: '',
+      enrollmentId: '',
+    };
+    const { store, auth } = await setup();
+    store.reset();
+    sessionStorage.setItem('vairas.session', JSON.stringify(stored));
+    auth.refresh.mockImplementation(() => Promise.reject(refused(503)));
+    vi.useFakeTimers();
+    const restored = store.restore();
+    await vi.runAllTimersAsync();
+    await expect(restored).resolves.toBe(false);
+    vi.useRealTimers();
+    expect(auth.refresh).toHaveBeenCalledTimes(4);
+    expect(JSON.parse(sessionStorage.getItem('vairas.session') ?? 'null')?.refreshToken).toBe(
+      'unused-refresh',
+    );
+    sessionStorage.removeItem('vairas.session');
   });
 });

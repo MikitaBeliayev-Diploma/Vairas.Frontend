@@ -13,6 +13,7 @@ import {
   PracticalRecord,
   Progress,
   Readiness,
+  ReadinessDecisionItem,
   TheoryFacts,
   TheoryRecord,
 } from '../models/learning-models';
@@ -167,6 +168,12 @@ export class LearningApi {
   }
   progress(id: string) {
     return this.api.get<Progress>('/api/v1/student-trainings/' + id + '/progress');
+  }
+  /** Whole readiness decision history of the enrollment, newest first. */
+  readinessDecisions(id: string) {
+    return this.api.quiet<ReadinessDecisionItem[]>(
+      '/api/v1/student-trainings/' + id + '/readiness-decisions',
+    );
   }
   async readiness(id: string, definitionId?: string): Promise<Readiness | null> {
     const rows = await this.api.get<ApiReadiness[]>(

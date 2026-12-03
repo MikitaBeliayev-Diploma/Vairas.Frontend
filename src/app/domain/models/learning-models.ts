@@ -112,3 +112,20 @@ export interface Readiness {
   /** Authoritative invalidation time of the current decision (Learning Tracking); never computed in the browser. */
   decisionInvalidatedAt?: string | null;
 }
+
+/** One recorded readiness decision, current or superseded (AC-064, `GET /student-trainings/{id}/readiness-decisions`). */
+export interface ReadinessDecisionItem {
+  decisionId: string;
+  readinessId: string;
+  definitionVersionId: string;
+  programVersionId: string;
+  evaluationId: string;
+  decision: 'Approved' | 'NotApproved' | string;
+  reason: string;
+  actorId: string;
+  decidedAt: string;
+  authorityBasis: string;
+  current: boolean;
+  invalidatedAt: string | null;
+  invalidationReason: string | null;
+}

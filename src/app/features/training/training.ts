@@ -20,7 +20,12 @@ import { SessionStore } from '../../core/session';
 import { WorkspaceStore } from '../../core/workspace';
 import { Feedback } from '../../core/feedback';
 import { Lesson } from '../../domain/models/scheduling-models';
-import { PracticalRecord, Progress, Readiness } from '../../domain/models/learning-models';
+import {
+  PracticalRecord,
+  Progress,
+  Readiness,
+  ReadinessDecisionItem,
+} from '../../domain/models/learning-models';
 import { PageHeader } from '../../shared/page-header';
 import { Status } from '../../shared/status';
 import { AsyncState } from '../../shared/async-state';
@@ -58,6 +63,8 @@ export class TrainingPage {
   readonly progress = signal<Progress | null>(null);
   readonly records = signal<PracticalRecord[]>([]);
   readonly readiness = signal<(Readiness & { revision?: number }) | null>(null);
+  /** AC-064: every recorded decision for the selected assessment, newest first. */
+  readonly decisionHistory = signal<ReadinessDecisionItem[]>([]);
   readonly dialog = signal(false);
   readonly formError = signal('');
   readonly enrollment = computed(() =>
@@ -220,6 +227,7 @@ export class TrainingPage {
     const definition = this.assessmentDefinitions().find((d) => d.definitionVersionId === id);
     this.assessmentDefinitionId.set(definition?.definitionVersionId ?? '');
     this.readiness.set(null);
+    this.decisionHistory.set([]);
     const generation = ++this.readinessGeneration;
     if (!definition) return;
     const enrollment = this.enrollmentId();
@@ -231,8 +239,22 @@ export class TrainingPage {
         enrollment === this.enrollmentId()
       )
         this.readiness.set(readiness);
+      void this.loadHistory(enrollment, definition.definitionVersionId);
     } catch {
       /* HTTP interceptor reports the failure. */
+    }
+  }
+  private async loadHistory(enrollment: string, definition: string) {
+    try {
+      const rows = await this.api.readinessDecisions(enrollment);
+      if (
+        !this.destroy.destroyed &&
+        enrollment === this.enrollmentId() &&
+        definition === this.assessmentDefinitionId()
+      )
+        this.decisionHistory.set(rows.filter((r) => r.definitionVersionId === definition));
+    } catch {
+      this.decisionHistory.set([]);
     }
   }
   async evaluate() {
@@ -286,6 +308,7 @@ export class TrainingPage {
       );
       if (!current()) return;
       this.readiness.set(result);
+      void this.loadHistory(readiness.enrollmentId, readiness.assessmentDefinitionVersionId);
       this.decisionForm.reset();
       this.feedback.done('Readiness decision recorded.');
     } catch {
