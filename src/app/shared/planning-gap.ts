@@ -21,6 +21,12 @@ const GAPS: Record<string, string> = {
   'Planning:ENROLLMENT_PROGRAMME_MISMATCH':
     'A selected learner follows another programme version than the draft.',
   'Planning:NO_ELIGIBLE_PARTICIPANTS': 'A selected group has nobody who can be planned.',
+  'Planning:TEACHER_NOT_CURRENT':
+    'A selected instructor no longer teaches at the school or is inactive.',
+  'Planning:ENROLLMENT_NOT_ELIGIBLE':
+    'A selected learner cannot be planned now: the enrollment is not active or has no training group.',
+  'Planning:PLANNING_HORIZON_EXCEEDED':
+    'The planning period is longer than the school allows (90 days).',
   'Planning:VEHICLE_NOT_ELIGIBLE':
     'A selected vehicle cannot be used with the chosen instructors, branch or licence category.',
   'Planning:PROGRAMME_VERSION_UNVERIFIED':
