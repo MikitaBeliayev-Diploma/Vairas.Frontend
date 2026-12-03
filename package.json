@@ -12,7 +12,6 @@
     "format": "prettier --write src scripts e2e .github *.json *.md *.mjs *.cjs",
     "format:check": "prettier --check src scripts e2e .github *.json *.md *.mjs *.cjs",
     "test:coverage": "ng test --watch=false --configuration coverage",
-    "setup:coverage": "npm install --no-save --package-lock=false --ignore-scripts @vitest/coverage-v8@4.1.10",
     "test:theme": "node --test e2e/theme.spec.mjs"
   },
   "private": true,

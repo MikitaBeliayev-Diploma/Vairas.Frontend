@@ -50,11 +50,13 @@ npm install --save-dev --save-exact @vitest/coverage-v8@4.1.10
 npm run test:coverage
 ```
 
-Until the lock file can be updated, `npm run setup:coverage` installs the exact provider without modifying the lock file; CI invokes this temporary bootstrap before the coverage gate. Reports include text, HTML, LCOV and JSON summary, with a 70% line threshold. No coverage percentage is claimed until the command succeeds.
+The coverage provider `@vitest/coverage-v8` is a locked dev dependency. Reports include text, HTML, LCOV and JSON summary, with a 70% line threshold. No coverage percentage is claimed until the command succeeds.
 
 ## Automated verification
 
-The GitHub Actions workflow runs lint, formatting, coverage and build on pushes and pull requests. The live E2E job requires a dedicated isolated Windows runner labelled `vairas-local-backend`, with a compatible Backend checkout beside Frontend, .NET SDK, Docker, Python and Edge installed. It starts the local stack and synthetic scenarios, starts the HTTPS frontend and runs the theme and live browser checks. Fork pull requests are excluded from self-hosted execution for security; an authorized maintainer must verify them on an isolated environment. The runner must not use production or personal development databases.
+The GitHub Actions workflow `.github/workflows/ci-cd.yml` runs formatting, lint, unit tests with the coverage gate and the production build on Ubuntu for every push and pull request. After a successful run on `main` it builds the `Dockerfile` (Angular build served by unprivileged nginx on port 8080) and publishes `ghcr.io/<owner>/vairas-frontend` tagged with the commit SHA and `latest`. The container forwards same-origin `/api/` to the Gateway named by `GATEWAY_URL` (default `http://gateway:8080`); `/healthz` is the container health endpoint.
+
+The live E2E job is opt-in (repository variable `VAIRAS_LIVE_E2E=true`) and requires a dedicated isolated Windows runner labelled `vairas-local-backend`, with a compatible Backend checkout beside Frontend, .NET SDK, Docker, Python and Edge installed. It starts the local stack and synthetic scenarios, starts the HTTPS frontend and runs the theme and live browser checks. Fork pull requests are excluded from self-hosted execution for security; an authorized maintainer must verify them on an isolated environment. The runner must not use production or personal development databases.
 
 ## Known integration dependencies
 
