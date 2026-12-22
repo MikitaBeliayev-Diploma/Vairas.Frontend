@@ -61,7 +61,7 @@ export class AssistantPage implements OnInit {
   ngOnInit() {
     void this.resume();
   }
-  /** Resumes the latest open session that may execute confirmed lesson actions. */
+  /** Resumes the latest open session; for an administrator only one that may execute confirmed lesson actions. */
   private async resume() {
     this.historyLoading.set(true);
     try {
@@ -69,12 +69,13 @@ export class AssistantPage implements OnInit {
       const latest = sessions
         .filter((x) => x.status === 'Open')
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-      // An administrator continues in a conversation that can execute confirmed actions when one exists;
-      // resuming a preview-only one would silently take away the ability to confirm a change.
-      const open =
-        (this.auth.has('Administrator')
-          ? latest.find((x) => x.executionProfile === 'ConfirmedLessonActionsV1')
-          : undefined) ?? latest[0];
+      // An administrator continues only in a conversation that can execute confirmed actions: resuming a
+      // preview-only one would silently take away the ability to confirm a change. Without such a conversation
+      // the page starts fresh and the first message asks for an executable one; it is preview-only only when
+      // the server refuses that profile (see ChatApi.session).
+      const open = this.auth.has('Administrator')
+        ? latest.find((x) => x.executionProfile === 'ConfirmedLessonActionsV1')
+        : latest[0];
       if (!open || this.destroy.destroyed) return;
       this.sessionId = open.sessionId;
       this.executionProfile.set(open.executionProfile ?? '');

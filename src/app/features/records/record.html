@@ -11,11 +11,14 @@
 ><app-async-state [loading]="loading()" [error]="failed()" (retry)="load()" />
 @if (record(); as record) {
   <p class="section-note">
-    Lesson date: {{ record.occurredAt | schoolDate }} · Record revision {{ record.revision }}
+    @if (lessonDate(); as date) {
+      Lesson date: {{ date | schoolDate }} ·
+    }
+    Record revision {{ record.revision }}
   </p>
   <app-record-review
     [record]="record"
-    [topics]="auth.catalog()?.topics ?? []"
+    [topics]="topics()"
     [role]="auth.session()!.role"
     [busy]="busy()"
     (confirmed)="confirm()"

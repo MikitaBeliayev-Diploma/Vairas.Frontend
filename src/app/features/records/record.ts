@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  computed,
   effect,
   inject,
   input,
@@ -12,6 +13,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { LearningApi } from '../../domain/api/learning-api';
+import { SchedulingApi } from '../../domain/api/scheduling-api';
 import { SessionStore } from '../../core/session';
 import { Feedback } from '../../core/feedback';
 import { PracticalRecord } from '../../domain/models/learning-models';
@@ -39,10 +41,20 @@ export class RecordPage {
   readonly recordId = input.required<string>();
   readonly auth = inject(SessionStore);
   private readonly api = inject(LearningApi);
+  private readonly scheduling = inject(SchedulingApi);
   private readonly feedback = inject(Feedback);
   private readonly destroy = inject(DestroyRef);
   private generation = 0;
+  private described = '';
   readonly record = signal<PracticalRecord | null>(null);
+  /** Topics of the enrollment's programme as Learning Tracking returns them to this person. */
+  private readonly enrollmentTopics = signal<{ id: string; name: string }[]>([]);
+  /** Topic names for the record: the enrollment's own, else the administrator's catalog. */
+  readonly topics = computed(() =>
+    this.enrollmentTopics().length ? this.enrollmentTopics() : (this.auth.catalog()?.topics ?? []),
+  );
+  /** When the lesson took place; the record carries the lesson identifier only, the time is read from Scheduling. */
+  readonly lessonDate = signal<string | null>(null);
   readonly loading = signal(false);
   readonly failed = signal(false);
   readonly busy = signal(false);
@@ -64,14 +76,43 @@ export class RecordPage {
     this.loading.set(true);
     this.failed.set(false);
     this.record.set(null);
+    if (id !== this.described) {
+      this.described = id;
+      this.enrollmentTopics.set([]);
+      this.lessonDate.set(null);
+    }
     try {
       const record = await this.api.record(id);
-      if (!this.destroy.destroyed && generation === this.generation) this.record.set(record);
+      if (!this.destroy.destroyed && generation === this.generation) {
+        this.record.set(record);
+        this.describe(record, id);
+      }
     } catch {
       if (!this.destroy.destroyed && generation === this.generation) this.failed.set(true);
     } finally {
       if (!this.destroy.destroyed && generation === this.generation) this.loading.set(false);
     }
+  }
+  /**
+   * Reads what the record names by identifier only: its topics and its lesson. Both reads are optional, so a
+   * refusal leaves the record usable; what is already known is not read again when the record is reloaded.
+   */
+  private describe(record: PracticalRecord, id: string) {
+    const current = () => !this.destroy.destroyed && id === this.described;
+    if (!this.enrollmentTopics().length)
+      void this.api
+        .enrollmentTopics(record.enrollmentId)
+        .then(
+          (rows) =>
+            current() &&
+            this.enrollmentTopics.set(rows.map((t) => ({ id: t.topicId, name: t.name }))),
+        )
+        .catch(() => undefined);
+    if (!this.lessonDate())
+      void this.scheduling
+        .practicalLesson(record.facts.lessonId)
+        .then((lesson) => current() && this.lessonDate.set(lesson.actualStart ?? lesson.startsAt))
+        .catch(() => undefined);
   }
   async confirm() {
     await this.perform(async () => {

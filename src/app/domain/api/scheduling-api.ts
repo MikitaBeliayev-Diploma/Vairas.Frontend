@@ -25,6 +25,13 @@ export class SchedulingApi {
       '/api/v1/users/me/lessons?from=' + encodeURIComponent(from) + '&to=' + encodeURIComponent(to),
     );
   }
+  /**
+   * One practical lesson by identifier, outside the period of the lesson lists; Scheduling answers its
+   * participants and administrators. An optional read: no global error banner.
+   */
+  practicalLesson(lessonId: string) {
+    return this.api.quiet<Lesson>('/api/v1/practical-lessons/' + lessonId);
+  }
   /** Every lesson of the school; Scheduling answers administrators only. */
   schoolLessons(schoolId: string, from: string, to: string) {
     return this.api.get<Lesson[]>(

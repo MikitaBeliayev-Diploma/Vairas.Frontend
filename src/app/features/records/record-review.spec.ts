@@ -76,6 +76,16 @@ describe('RecordReview', () => {
     f.componentInstance.dispute();
     expect(emit).not.toHaveBeenCalled();
   });
+  it('shows topic names and never a raw topic identifier', () => {
+    const topicId = 'c821a626-f655-53cb-92e5-32acb8e6b227';
+    const f = setup({ ...record, facts: { ...record.facts, topicIds: [topicId] } });
+    expect(f.nativeElement.textContent).toContain('Topic c821a626');
+    expect(f.nativeElement.textContent).not.toContain(topicId);
+    f.componentRef.setInput('topics', [{ id: topicId, name: 'Parking manoeuvres' }]);
+    f.detectChanges();
+    expect(f.nativeElement.textContent).toContain('Parking manoeuvres');
+    expect(f.nativeElement.textContent).not.toContain('Topic c821a626');
+  });
   it('does not carry a participant confirmation into a corrected fact version', () => {
     const f = setup({
       ...record,

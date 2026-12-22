@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { SchedulingApi } from './scheduling-api';
 import { ApiContext } from '../../core/api-context';
 import { APP_CONFIG } from '../../core/config';
+import { QUIET } from '../../core/api-client';
 import {
   Booking,
   DraftInputSet,
@@ -187,4 +188,13 @@ describe('Scheduling HTTP contracts', () => {
       expect((await completed).status).toBe('Completed');
     });
   }
+  it('reads one practical lesson by identifier in the school scope without a global error banner', async () => {
+    const { api, http } = setup();
+    const read = api.practicalLesson('lesson');
+    const r = http.expectOne('/api/v1/practical-lessons/lesson?schoolId=school');
+    expect(r.request.method).toBe('GET');
+    expect(r.request.context.get(QUIET)).toBe(true);
+    r.flush({ ...lesson, status: 'Completed', actualStart: booking.startsAt });
+    expect((await read).actualStart).toBe(booking.startsAt);
+  });
 });

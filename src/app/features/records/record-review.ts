@@ -16,8 +16,11 @@ export class RecordReview {
   readonly role = input.required<Role>();
   readonly busy = input(false);
   readonly topics = input<{ id: string; name: string }[]>([]);
+  /** Names of the recorded topics; a topic without a known name gets the short label the training page uses. */
   readonly topicNames = computed(() =>
-    this.record().facts.topicIds.map((id) => this.topics().find((t) => t.id === id)?.name ?? id),
+    this.record().facts.topicIds.map(
+      (id) => this.topics().find((t) => t.id === id)?.name ?? 'Topic ' + id.slice(0, 8),
+    ),
   );
   readonly instructorResponded = computed(() =>
     this.record().responses.some(
