@@ -84,6 +84,8 @@ export class AssistantPage implements OnInit {
       this.messages.set(
         [...history]
           .sort((a, b) => a.sequenceNo - b.sequenceNo)
+          // The Chat Backend names the roles "User" and "Assistant"; tool and system messages are not shown.
+          .map((m) => ({ ...m, role: m.role.toLowerCase() }))
           .filter((m) => m.role === 'user' || m.role === 'assistant')
           .map((m) => ({
             messageId: m.messageId,

@@ -122,6 +122,32 @@ describe('AssistantPage confirmed lesson actions', () => {
     expect(page.canExecute()).toBe(true);
   });
 
+  it('shows the history of a resumed conversation with the role names the Chat Backend sends', async () => {
+    const page = setup({
+      sessions: () =>
+        Promise.resolve([
+          {
+            sessionId: 'executable',
+            status: 'Open',
+            createdAt: '2026-12-01T10:00:00Z',
+            executionProfile: 'ConfirmedLessonActionsV1',
+          },
+        ]),
+      history: () =>
+        Promise.resolve([
+          { messageId: 'm2', sequenceNo: 2, role: 'Assistant', text: 'One lesson.', createdAt: '' },
+          { messageId: 'm1', sequenceNo: 1, role: 'User', text: 'Show my lessons', createdAt: '' },
+          { messageId: 'm3', sequenceNo: 3, role: 'Tool', text: '{}', createdAt: '' },
+        ]),
+    } as unknown as Partial<ChatApi>);
+    page.ngOnInit();
+    await vi.waitFor(() => expect(page.historyLoading()).toBe(false));
+    expect(page.messages().map((m) => m.role + ': ' + m.text)).toEqual([
+      'user: Show my lessons',
+      'assistant: One lesson.',
+    ]);
+  });
+
   it('starts fresh for an administrator who has only preview-only conversations open', async () => {
     const chat = chatWith([
       open('preview-2', '2026-12-02T10:00:00Z', 'PreviewOnlyV1'),
