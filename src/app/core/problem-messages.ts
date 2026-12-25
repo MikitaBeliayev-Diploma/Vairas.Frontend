@@ -32,7 +32,6 @@ export const problemMessages: Record<string, string> = {
   VEHICLE_GATE_REQUIRED: 'The vehicle could not be verified right now. Try again later.',
   FUTURE_LESSONS_EXIST:
     'The vehicle still has future lessons. Move or cancel them before deactivating it.',
-  STATE_CHANGE_IN_PROGRESS: 'A status change of this vehicle is already in progress.',
   // Planning
   DRAFT_INCOMPLETE:
     'The draft is incomplete. Fill in the items listed as missing before submitting.',
