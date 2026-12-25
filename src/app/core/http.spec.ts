@@ -83,6 +83,42 @@ describe('API request boundary', () => {
     expect(feedback.error()).not.toContain('information changed');
     controller.verify();
   });
+  it.each([
+    [422, 'BUSINESS_RULE_REJECTED', 'The contract is cancelled.'],
+    [409, 'RESOURCE_CONFLICT', 'The training evidence has changed. Prepare the document again.'],
+    [400, 'VALIDATION_FAILED', 'A signed copy must be a PDF file.'],
+  ])(
+    'shows the reason a service states with a code of a kind of refusal (%s %s)',
+    (status, code, title) => {
+      const { http, controller, feedback } = setup();
+      http.post('/api/v1/anything', {}).subscribe({ error: () => undefined });
+      controller
+        .expectOne('/api/v1/anything')
+        .flush(
+          { title, code, correlationId: 'test-reference' },
+          { status, statusText: 'Rejected' },
+        );
+      expect(feedback.error()).toContain(title);
+      expect(feedback.error()).not.toContain('scheduling rule');
+      expect(feedback.error()).not.toContain('Code: ');
+      expect(feedback.error()).toContain('test-reference');
+      controller.verify();
+    },
+  );
+  it('keeps the text of the code when the title repeats the kind of refusal', () => {
+    const { http, controller, feedback } = setup();
+    http.post('/api/v1/anything', {}).subscribe({ error: () => undefined });
+    controller.expectOne('/api/v1/anything').flush(
+      {
+        title: 'The operation could not be completed.',
+        code: 'BUSINESS_RULE_REJECTED',
+        correlationId: 'test-reference',
+      },
+      { status: 409, statusText: 'Conflict' },
+    );
+    expect(feedback.error()).toContain('scheduling rule');
+    controller.verify();
+  });
   it('cancels an outstanding request when the actor or school context changes', () => {
     const { http, controller, auth } = setup();
     const next = vi.fn();

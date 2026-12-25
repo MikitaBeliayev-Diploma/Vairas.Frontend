@@ -6,7 +6,7 @@ import { SessionStore } from './session';
 import { Feedback } from './feedback';
 import { Problem } from '../domain/models/http-models';
 import { QUIET } from './api-client';
-import { problemMessages } from './problem-messages';
+import { problemMessages, statedReason } from './problem-messages';
 
 /** Safe, code-specific explanations for ProblemDetails codes the UI can act on. */
 const codeMessages: Record<string, string> = {
@@ -80,7 +80,10 @@ export const apiInterceptor: HttpInterceptorFn = (request, next) => {
     }
     if (request.context.get(QUIET)) return throwError(() => error);
     const retryAfter = error.status === 429 ? error.headers.get('Retry-After') : null;
-    const known = problem?.code ? codeMessages[problem.code] : undefined;
+    // The service's own reason comes first: the text of a code that names only the kind of refusal cannot know it.
+    const known =
+      statedReason(error.status, problem?.code, problem?.title) ??
+      (problem?.code ? codeMessages[problem.code] : undefined);
     const detail =
       known ??
       (messages[error.status] ?? 'Request failed.') +

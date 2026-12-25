@@ -2,6 +2,9 @@
  * Plain explanations for the refusal codes the services return. The server decides and names the reason
  * (ProblemDetails `code`); this table only says it in words a person can act on. A code that is not listed
  * falls back to the generic text for its HTTP status and is shown as a reference.
+ *
+ * Some services answer with a code that names only the kind of refusal and put the reason into the `title`
+ * of the response; see `statedReason`.
  */
 export const problemMessages: Record<string, string> = {
   // Lessons and availability
@@ -115,18 +118,6 @@ export const problemMessages: Record<string, string> = {
   PUBLISHED_PERIOD_OVERLAP: 'Another published version already covers this period.',
   NOT_DRAFT: 'Only a draft version can be changed.',
   NOT_PUBLISHED: 'Only a published version can be retired.',
-  // Documents
-  READY_EVIDENCE_REQUIRED: 'The document can be published only from evidence that is ready.',
-  EVIDENCE_STALE: 'The training evidence changed. Prepare the document again.',
-  EVIDENCE_NOT_CURRENT: 'The training evidence is no longer current. Prepare the document again.',
-  REVIEWED_PREPARED_VERSION_REQUIRED: 'Review the prepared version before publishing it.',
-  PREPARED_VERSION_REQUIRED: 'Only a prepared version can be reviewed or published.',
-  CURRENT_PUBLICATION_REQUIRED: 'Only the currently published version can be downloaded here.',
-  NO_CURRENT_DOCUMENT: 'There is no current document yet. Generate one first.',
-  CONTRACT_CANCELLED: 'This contract was cancelled.',
-  PDF_REQUIRED: 'Upload the signed copy as a PDF file.',
-  CLEAN_FILE_REQUIRED: 'The file did not pass the safety check. Upload another file.',
-  TEMPLATE_NO_LONGER_ACTIVE: 'The template is no longer active. Choose the active version.',
   // Assistant
   PREVIEW_STALE:
     'Something changed since the action was shown. Ask the assistant to prepare it again.',
@@ -187,6 +178,41 @@ export const problemMessages: Record<string, string> = {
   NO_ELIGIBLE_PARTICIPANTS: 'A selected group has nobody who can be planned.',
   PROVIDER_NOT_CONFIGURED: 'This function is not connected in this environment.',
 };
+
+/**
+ * Codes that name only the kind of refusal. User Management, Vehicle Management, Authentication and Document
+ * Management answer with them and give the reason in the `title` of the response. A refused permission is not
+ * among them: it is always explained in the words of this table.
+ */
+const categoryCodes = new Set([
+  'VALIDATION_FAILED',
+  'NOT_FOUND',
+  'RESOURCE_CONFLICT',
+  'BUSINESS_RULE_REJECTED',
+]);
+
+/** Titles that only repeat the kind of refusal. They are not a reason, so the text of the code or status stays. */
+const titlesWithoutReason = new Set([
+  'Resource not found.',
+  'Resource not found or not visible.',
+  'The request is invalid.',
+  'The request is not valid.',
+  'The request conflicts with the current state of the resource.',
+  'The command conflicts with current state.',
+  'The command violates a business rule.',
+  'The operation could not be completed.',
+  'The request could not be completed.',
+]);
+
+/**
+ * The reason a service gave in its own words, or null when the response names only the kind of refusal. Titles
+ * of server failures are never shown.
+ */
+export function statedReason(status: number, code?: string | null, title?: unknown): string | null {
+  if (status >= 500 || !code || !categoryCodes.has(code) || typeof title !== 'string') return null;
+  const reason = title.trim();
+  return reason && !titlesWithoutReason.has(reason) ? reason.slice(0, 240) : null;
+}
 
 /**
  * True when a failed command may still have taken effect, so its outcome has to be looked up before anything else is
