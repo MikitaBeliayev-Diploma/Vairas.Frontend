@@ -179,8 +179,9 @@ export const problemMessages: Record<string, string> = {
 };
 
 /**
- * Codes that name only the kind of refusal. User Management, Vehicle Management, Authentication and Document
- * Management answer with them and give the reason in the `title` of the response. A refused permission is not
+ * Codes that name only the kind of refusal. User Management, Vehicle Management, Authentication, Document
+ * Management, Notifications, Chat and Learning Tracking answer with them and give the reason in the `title` of
+ * the response. A refused permission is not
  * among them: it is always explained in the words of this table.
  */
 const categoryCodes = new Set([
@@ -189,6 +190,16 @@ const categoryCodes = new Set([
   'RESOURCE_CONFLICT',
   'BUSINESS_RULE_REJECTED',
 ]);
+
+/**
+ * Reasons Learning Tracking states in the title of a refusal that a page acts on, not only shows: it offers the
+ * existing record, reads the lesson again or names the roster. Learning Tracking keeps these sentences unchanged.
+ */
+export const learningReasons = {
+  theoryRecordExists: 'This lesson already has a theory record. Correct that record instead.',
+  sourceStale: 'The lesson changed after it was verified. Verify the lesson again.',
+  rosterMismatch: 'The submitted learners differ from the group roster of this lesson.',
+} as const;
 
 /** Titles that only repeat the kind of refusal. They are not a reason, so the text of the code or status stays. */
 const titlesWithoutReason = new Set([

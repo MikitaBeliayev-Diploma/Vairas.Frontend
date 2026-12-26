@@ -1,6 +1,6 @@
 ﻿import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { provideHttpClient } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { LearningApi } from '../../domain/api/learning-api';
@@ -13,6 +13,7 @@ import {
   declarableVersion,
   declarationCodeMessages,
   declarationStatementError,
+  explainDeclarationError,
 } from './reporting';
 import { SessionStore } from '../../core/session';
 
@@ -113,6 +114,19 @@ describe('Reporting declarations (US-016 AC-080)', () => {
       declarationCodeMessages['CURRENT_READY_COMPLETION_REPORT_REQUIRED'],
     );
     http.verify();
+  });
+  it('shows the reason Learning Tracking states in the title of a refusal', () => {
+    const error = new HttpErrorResponse({
+      status: 422,
+      error: {
+        code: 'BUSINESS_RULE_REJECTED',
+        title: 'The declaration needs a current, ready completion report.',
+        correlationId: 'c3',
+      },
+    });
+    expect(explainDeclarationError(error)).toBe(
+      'The declaration needs a current, ready completion report. Reference: c3.',
+    );
   });
   it('reads the referenced evidence snapshot', async () => {
     const { api, http } = setup();

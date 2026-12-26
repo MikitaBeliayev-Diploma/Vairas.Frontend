@@ -265,4 +265,24 @@ describe('AssessmentsPanel', () => {
     expect(explainAssessmentError(error, 'x')).toContain('still valid readiness decision');
     expect(explainAssessmentError(error, 'x')).toContain('Reference: c1');
   });
+  it('shows the reason Learning Tracking states in the title of a refusal', () => {
+    const error = new HttpErrorResponse({
+      status: 422,
+      error: {
+        code: 'BUSINESS_RULE_REJECTED',
+        title: 'The mark is outside the scale of this assessment definition.',
+        correlationId: 'c2',
+      },
+    });
+    expect(explainAssessmentError(error, 'x')).toBe(
+      'The mark is outside the scale of this assessment definition. Reference: c2.',
+    );
+  });
+  it('keeps its own text when the title only repeats the kind of refusal', () => {
+    const error = new HttpErrorResponse({
+      status: 422,
+      error: { code: 'BUSINESS_RULE_REJECTED', title: 'The command violates a business rule.' },
+    });
+    expect(explainAssessmentError(error, 'x')).toContain('conflicts with another booking');
+  });
 });
