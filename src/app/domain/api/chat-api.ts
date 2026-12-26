@@ -7,6 +7,11 @@ import {
   AssistantAuditEntry,
 } from '../models/chat-models';
 import { Booking, SchedulingOperation } from '../models/scheduling-models';
+/**
+ * What Chat states when the profile of confirmed actions is switched off. Chat answers with the code of the kind
+ * of refusal (`DEPENDENCY_UNAVAILABLE`), so the sentence is the only thing that tells this refusal from an outage.
+ */
+export const actionsSwitchedOff = 'Carrying out assistant actions is switched off.';
 @Injectable({ providedIn: 'root' })
 export class ChatApi {
   private readonly api = inject(ApiClient);
@@ -27,8 +32,10 @@ export class ChatApi {
           true,
         );
       } catch (e) {
-        const code = (e as { error?: { code?: string } })?.error?.code;
-        if (code !== 'LESSON_ACTIONS_DISABLED' && code !== 'ACCESS_DENIED') throw e;
+        const problem = (e as { error?: { code?: string; title?: string } })?.error;
+        const switchedOff =
+          problem?.code === 'DEPENDENCY_UNAVAILABLE' && problem.title === actionsSwitchedOff;
+        if (!switchedOff && problem?.code !== 'ACCESS_DENIED') throw e;
       }
     }
     return this.api.send<Created>('POST', '/api/v1/chat/sessions', {

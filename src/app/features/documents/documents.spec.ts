@@ -109,6 +109,18 @@ describe('Document generation and version actions', () => {
     expect(api.generate.mock.calls[0]).toEqual(api.generate.mock.calls[1]);
     expect(feedback.fail).toHaveBeenCalledWith(expect.stringContaining('STORAGE_ERROR'));
   });
+  it('explains a failed job by the kind of its failure', async () => {
+    const { page, api, feedback } = setup();
+    api.job.mockResolvedValue({ status: 'Failed', errorCode: 'RESOURCE_CONFLICT' });
+    await page.generate('journals');
+    expect(feedback.fail).toHaveBeenCalledWith(
+      expect.stringContaining('changed while it was being generated'),
+    );
+    expect(feedback.fail).not.toHaveBeenCalledWith(expect.stringContaining('RESOURCE_CONFLICT'));
+    api.job.mockResolvedValue({ status: 'Failed', errorCode: null });
+    await page.generate('journals');
+    expect(feedback.fail).toHaveBeenLastCalledWith('Document generation failed.');
+  });
   it('retains the pending job after a polling error for manual retry', async () => {
     const { page, api } = setup();
     api.job.mockRejectedValueOnce(new Error('Network'));

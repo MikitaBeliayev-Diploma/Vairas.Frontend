@@ -24,6 +24,27 @@ import { ReportingDeclarationPanel } from './reporting-declaration';
 type Kind = 'journals' | 'completion-reports';
 const finalJob = ['Completed', 'Failed'];
 
+/** Why a generation job failed, in words. The job keeps only the kind of failure, not a sentence. */
+const jobFailures: Record<string, string> = {
+  BUSINESS_RULE_REJECTED:
+    'the template is no longer active, the enrollment has no student, or a file did not pass the safety check. Check them and generate again.',
+  RESOURCE_CONFLICT:
+    'the training evidence or the data of the document changed while it was being generated. Generate it again.',
+  VALIDATION_FAILED: 'the template could not be filled in. Check the template file.',
+  NOT_FOUND: 'the template, the enrollment or its evidence was not found.',
+  ACCESS_DENIED: 'you are no longer allowed to generate documents for this school.',
+  AUTHENTICATION_REQUIRED:
+    'your session ended before the document was generated. Sign in and generate it again.',
+  DEPENDENCY_UNAVAILABLE: 'a required service was unavailable. Try again later.',
+  GENERATION_UNAVAILABLE: 'the document could not be rendered. Try again later.',
+};
+
+/** Says in words why a job failed; a code this page does not know is shown as it is. */
+export function explainJobFailure(errorCode?: string | null): string {
+  if (!errorCode) return 'Document generation failed.';
+  return 'Document generation failed: ' + (jobFailures[errorCode] ?? errorCode);
+}
+
 @Component({
   imports: [
     FormsModule,
@@ -126,10 +147,7 @@ export class DocumentsPage implements OnInit {
                 ? 'Document generated with missing information: ' + job.missingItems.join('; ')
                 : 'Document generated. Review it before publishing.',
             );
-          else
-            this.feedback.fail(
-              'Document generation failed' + (job.errorCode ? ': ' + job.errorCode : '.'),
-            );
+          else this.feedback.fail(explainJobFailure(job.errorCode));
           await this.load();
           return;
         }

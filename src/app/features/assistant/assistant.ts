@@ -19,7 +19,7 @@ import { Icon } from '../../shared/icon';
 import { ActionConfirmation } from './action-confirmation';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
-import { outcomeUnknown, problemMessages } from '../../core/problem-messages';
+import { outcomeUnknown, problemMessages, statedReason } from '../../core/problem-messages';
 import { problemOf } from '../records/theory-attendance';
 @Component({
   imports: [
@@ -170,7 +170,14 @@ export class AssistantPage implements OnInit {
       if (error instanceof HttpErrorResponse && outcomeUnknown(error.status, problemOf(error).code))
         this.unknown.set(true);
       else {
-        this.refusal.set(problemMessages[problemOf(error).code ?? ''] ?? '');
+        // Chat answers with the code of the kind of refusal and states the reason in the title.
+        const problem = problemOf(error);
+        const status = error instanceof HttpErrorResponse ? error.status : 0;
+        this.refusal.set(
+          statedReason(status, problem.code, problem.title) ??
+            problemMessages[problem.code ?? ''] ??
+            '',
+        );
         this.invalidated.set(true);
       }
     } finally {
