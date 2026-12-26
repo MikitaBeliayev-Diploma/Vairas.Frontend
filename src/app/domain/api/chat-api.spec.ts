@@ -31,11 +31,17 @@ describe('Chat session contracts', () => {
     r.flush({ sessionId: 'c1', executionProfile: 'ConfirmedLessonActionsV1' });
     expect((await created).executionProfile).toBe('ConfirmedLessonActionsV1');
   });
-  for (const code of ['LESSON_ACTIONS_DISABLED', 'ACCESS_DENIED'])
+  for (const [code, problem] of [
+    [
+      'LESSON_ACTIONS_DISABLED',
+      { code: 'DEPENDENCY_UNAVAILABLE', title: 'Carrying out assistant actions is switched off.' },
+    ],
+    ['ACCESS_DENIED', { code: 'ACCESS_DENIED' }],
+  ] as const)
     it(`falls back to a preview-only conversation only when the server refuses with ${code}`, async () => {
       const { api, http } = setup();
       const created = api.session(true);
-      http.expectOne(url).flush({ code }, { status: 503, statusText: 'Refused' });
+      http.expectOne(url).flush(problem, { status: 503, statusText: 'Refused' });
       const fallback = await vi.waitFor(() => http.expectOne(url));
       expect(fallback.request.body).toEqual({
         schoolId: 'school',
