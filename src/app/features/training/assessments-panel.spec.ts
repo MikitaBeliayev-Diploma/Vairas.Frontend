@@ -285,4 +285,18 @@ describe('AssessmentsPanel', () => {
     });
     expect(explainAssessmentError(error, 'x')).toContain('conflicts with another booking');
   });
+  it('explains the reason Scheduling names beside the kind of refusal in the words of its table', () => {
+    const error = new HttpErrorResponse({
+      status: 400,
+      error: {
+        code: 'VALIDATION_FAILED',
+        reason: 'CROSS_MIDNIGHT_SESSION',
+        title: 'A lesson starts and ends on the same day.',
+        correlationId: 'c3',
+      },
+    });
+    expect(explainAssessmentError(error, 'x')).toBe(
+      'The appointment must start and end on the same Vilnius day. Reference: c3.',
+    );
+  });
 });

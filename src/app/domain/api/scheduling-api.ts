@@ -94,7 +94,8 @@ export class SchedulingApi {
   }
   /**
    * US-010: books an assessment appointment (Administrator). A replay with the same Idempotency-Key and
-   * payload returns the saved appointment; an unfinished operation answers 202 `RECONCILIATION_PENDING`.
+   * payload returns the saved appointment; an unfinished operation answers 202 `OPERATION_PENDING` (reason
+   * `RECONCILIATION_PENDING`).
    */
   scheduleAssessment(request: AssessmentAppointmentRequest, key: string) {
     return this.api.send<AssessmentAppointment | { code?: string; status?: number }>(

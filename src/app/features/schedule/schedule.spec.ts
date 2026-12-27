@@ -93,4 +93,23 @@ describe('SchedulePage practical booking', () => {
     expect(page.bookingError()).toContain('Nothing was booked');
     expect(page.dialog()).toBe(true);
   });
+  it('finds the booking explanation by the reason Scheduling names beside the kind of refusal', async () => {
+    const book = vi.fn(() =>
+      Promise.reject(
+        new HttpErrorResponse({
+          status: 422,
+          error: {
+            code: 'BUSINESS_RULE_REJECTED',
+            reason: 'REQUIREMENT_NOT_APPLICABLE',
+            title: 'No outstanding requirement applies to this enrollment.',
+          },
+        }),
+      ),
+    );
+    const page = setup(book as unknown as SchedulingApi['book']);
+    page.dialog.set(true);
+    await page.book({ ...booking, reason: 'Additional lesson' });
+    expect(page.bookingError()).toBe(bookingCodeMessages['REQUIREMENT_NOT_APPLICABLE']);
+    expect(page.dialog()).toBe(true);
+  });
 });

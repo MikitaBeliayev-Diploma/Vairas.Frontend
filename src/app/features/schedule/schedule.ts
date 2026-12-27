@@ -146,7 +146,9 @@ export class SchedulePage implements OnInit {
       try {
         result = await this.api.book(booking, this.key);
       } catch (error) {
-        const code = problemOf(error).code;
+        // Scheduling answers with the code of the kind of refusal and names what exactly it refused in `reason`.
+        const problem = problemOf(error);
+        const code = problem.reason ?? problem.code;
         if (error instanceof HttpErrorResponse && code && bookingCodeMessages[code]) {
           // Keep the dialog open; the next submit must use a fresh request identity.
           this.bookingPayload = '';
@@ -282,7 +284,9 @@ export class SchedulePage implements OnInit {
       await task();
     } catch (error) {
       if (error instanceof HttpErrorResponse) {
-        if (outcomeUnknown(error.status, problemOf(error).code)) {
+        const problem = problemOf(error);
+        const reason = problem.reason ?? problem.code;
+        if (outcomeUnknown(error.status, problem.code)) {
           this.lostAt = Date.now();
           this.pending.set({
             operationId: this.key,
@@ -291,13 +295,13 @@ export class SchedulePage implements OnInit {
           });
         } else if (
           error.status === 409 &&
-          ['RESOURCE_UNAVAILABLE', 'BUSINESS_RULE_REJECTED'].includes(problemOf(error).code ?? '')
+          ['RESOURCE_UNAVAILABLE', 'BUSINESS_RULE_REJECTED'].includes(reason ?? '')
         ) {
           // The slot or a rule refused the change: keep the form so another time can be chosen under a new request.
           this.key = crypto.randomUUID();
           this.bookingPayload = '';
-          this.localError.set(problemMessages[problemOf(error).code!]);
-          this.bookingError.set(problemMessages[problemOf(error).code!]);
+          this.localError.set(problemMessages[reason!]);
+          this.bookingError.set(problemMessages[reason!]);
         } else if (error.status === 409) {
           this.selected.set(null);
           this.dialog.set(false);
