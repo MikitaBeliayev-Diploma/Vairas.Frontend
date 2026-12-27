@@ -44,8 +44,10 @@ export function explainAssessmentError(error: unknown, fallback: string) {
   const problem = problemOf(error);
   const status = error instanceof HttpErrorResponse ? error.status : -1;
   const reference = problem.correlationId ? ' Reference: ' + problem.correlationId + '.' : '';
-  // Learning Tracking states the reason in the title; Scheduling names it with a code this table explains.
+  // Both services answer with the code of the kind of refusal, name what exactly they refused in `reason` and
+  // say it in the title. A reason this table explains is said in its words, otherwise in the words of the service.
   const known =
+    (problem.reason ? assessmentCodeMessages[problem.reason] : undefined) ??
     statedReason(status, problem.code, problem.title) ??
     (problem.code ? assessmentCodeMessages[problem.code] : undefined);
   if (known) return known + reference;
@@ -361,7 +363,8 @@ export class AssessmentsPanel {
       await this.accept(await this.scheduling.scheduleAssessment(request, this.bookingKey));
     } catch (error) {
       const status = error instanceof HttpErrorResponse ? error.status : -1;
-      const code = problemOf(error).code;
+      const problem = problemOf(error);
+      const code = problem.reason ?? problem.code;
       // A lost response or an unexplained failure leaves the outcome unknown: reconcile by operation.
       if (status === 0 || (status >= 500 && (!code || !assessmentCodeMessages[code])))
         this.markPending();
