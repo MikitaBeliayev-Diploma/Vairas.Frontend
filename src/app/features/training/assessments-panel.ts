@@ -35,6 +35,7 @@ import { SchedulingOperation } from '../../domain/models/scheduling-models';
 import { Status } from '../../shared/status';
 import { SchoolDatePipe } from '../../shared/school-date';
 import { problemOf } from '../records/theory-attendance';
+import { statedReason } from '../../core/problem-messages';
 import { AppointmentSubmission, AssessmentAppointmentForm } from './assessment-appointment-form';
 import { AssessmentResultForm, AssessmentResultSubmission } from './assessment-result-form';
 
@@ -43,7 +44,10 @@ export function explainAssessmentError(error: unknown, fallback: string) {
   const problem = problemOf(error);
   const status = error instanceof HttpErrorResponse ? error.status : -1;
   const reference = problem.correlationId ? ' Reference: ' + problem.correlationId + '.' : '';
-  const known = problem.code ? assessmentCodeMessages[problem.code] : undefined;
+  // Learning Tracking states the reason in the title; Scheduling names it with a code this table explains.
+  const known =
+    statedReason(status, problem.code, problem.title) ??
+    (problem.code ? assessmentCodeMessages[problem.code] : undefined);
   if (known) return known + reference;
   if (status === 0 || status >= 500)
     return (

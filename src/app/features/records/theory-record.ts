@@ -243,7 +243,7 @@ export class TheoryRecordPage {
             reference,
         );
         await this.load();
-      } else if (problem.code === 'ROSTER_MISMATCH')
+      } else if (problem.reason === 'ROSTER_MISMATCH')
         this.error.set(
           'The recorded learners no longer match the retained group roster of this lesson.' +
             reference,

@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { LearningApi } from '../../domain/api/learning-api';
 import { DocumentVersion, DocumentView } from '../../domain/models/document-models';
 import { Problem } from '../../domain/models/http-models';
+import { statedReason } from '../../core/problem-messages';
 import { SessionStore } from '../../core/session';
 
 /** Learning Tracking limit for the declaration statement. */
@@ -130,7 +131,10 @@ export function explainDeclarationError(error: unknown): string {
     error.error && typeof error.error === 'object' ? error.error : {}
   ) as Partial<Problem>;
   const reference = problem.correlationId ? ' Reference: ' + problem.correlationId + '.' : '';
-  const known = problem.code ? declarationCodeMessages[problem.code] : undefined;
+  // Learning Tracking answers with the code of the kind of refusal and states the reason in the title.
+  const known =
+    statedReason(error.status, problem.code, problem.title) ??
+    (problem.code ? declarationCodeMessages[problem.code] : undefined);
   if (known) return known + reference;
   if (error.status === 0 || error.status >= 500)
     return (

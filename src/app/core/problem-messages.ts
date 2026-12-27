@@ -58,6 +58,10 @@ export const problemMessages: Record<string, string> = {
   PLANNING_HORIZON_EXCEEDED: 'The planning period is too long. Choose a shorter period.',
   PLANNING_LIMIT_EXCEEDED:
     'The request is too large to plan at once. Split it into smaller requests.',
+  REMAINDER_NOT_PLANNABLE:
+    'The training left does not divide into lessons of the configured length, and a shorter final lesson is not allowed. Change the lesson policy of the programme.',
+  INVALID_PLANNING_POLICY:
+    'The lesson planning policy of the programme version is not usable. Check the lesson length and the shortest final lesson.',
   REQUEST_NOT_SUBMITTED: 'Submit the request before generating a proposal.',
   REQUEST_STALE:
     'This request is out of date because a group, a rule, a resource or a reservation changed. Edit the draft and submit it again.',
@@ -179,14 +183,17 @@ export const problemMessages: Record<string, string> = {
 };
 
 /**
- * Codes that name only the kind of refusal. User Management, Vehicle Management, Authentication and Document
- * Management answer with them and give the reason in the `title` of the response. A refused permission is not
- * among them: it is always explained in the words of this table.
+ * Codes that name only the kind of refusal. User Management, Vehicle Management, Authentication, Document
+ * Management, Notifications, Chat, Learning Tracking and School Management answer with them and give the reason
+ * in the `title` of the response; the last three also name it with a code in `reason`, and a reason this table has
+ * a text for is said in that text. A refused permission is not among them: it is always explained in the words of
+ * this table.
  */
 const categoryCodes = new Set([
   'VALIDATION_FAILED',
   'NOT_FOUND',
   'RESOURCE_CONFLICT',
+  'RESOURCE_GONE',
   'BUSINESS_RULE_REJECTED',
 ]);
 
