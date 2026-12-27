@@ -20,7 +20,7 @@ import { Feedback } from '../../core/feedback';
 import { Lesson } from '../../domain/models/scheduling-models';
 import { LessonSource, TheoryFacts } from '../../domain/models/learning-models';
 import { Problem } from '../../domain/models/http-models';
-import { learningReasons, statedReason } from '../../core/problem-messages';
+import { statedReason } from '../../core/problem-messages';
 import { physicalMinutes, TheoryRosterEntry } from './theory';
 import { PageHeader } from '../../shared/page-header';
 import { AsyncState } from '../../shared/async-state';
@@ -212,16 +212,9 @@ export class TheoryAttendancePage {
       );
       return;
     }
-    // Learning Tracking answers with the code of the kind of refusal and states the reason in the title.
+    // Learning Tracking answers with the code of the kind of refusal and names what exactly it refused in `reason`.
     const stated = statedReason(status, problem.code, problem.title);
-    const reason =
-      stated === learningReasons.theoryRecordExists
-        ? 'THEORY_RECORD_EXISTS'
-        : stated === learningReasons.sourceStale
-          ? 'SOURCE_STALE'
-          : stated === learningReasons.rosterMismatch
-            ? 'ROSTER_MISMATCH'
-            : problem.code;
+    const reason = problem.reason ?? problem.code;
     const known = (reason ? theoryCodeMessages[reason] : undefined) ?? stated ?? undefined;
     this.error.set(
       (known ??

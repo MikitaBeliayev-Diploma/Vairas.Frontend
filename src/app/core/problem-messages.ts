@@ -195,16 +195,6 @@ const categoryCodes = new Set([
   'BUSINESS_RULE_REJECTED',
 ]);
 
-/**
- * Reasons Learning Tracking states in the title of a refusal that a page acts on, not only shows: it offers the
- * existing record, reads the lesson again or names the roster. Learning Tracking keeps these sentences unchanged.
- */
-export const learningReasons = {
-  theoryRecordExists: 'This lesson already has a theory record. Correct that record instead.',
-  sourceStale: 'The lesson changed after it was verified. Verify the lesson again.',
-  rosterMismatch: 'The submitted learners differ from the group roster of this lesson.',
-} as const;
-
 /** Titles that only repeat the kind of refusal. They are not a reason, so the text of the code or status stays. */
 const titlesWithoutReason = new Set([
   'Resource not found.',

@@ -28,7 +28,6 @@ import { AsyncState } from '../../shared/async-state';
 import { Status } from '../../shared/status';
 import { SchoolDatePipe } from '../../shared/school-date';
 import { problemOf } from './theory-attendance';
-import { learningReasons, statedReason } from '../../core/problem-messages';
 
 @Component({
   imports: [
@@ -244,10 +243,7 @@ export class TheoryRecordPage {
             reference,
         );
         await this.load();
-      } else if (
-        problem.code === 'ROSTER_MISMATCH' ||
-        statedReason(status, problem.code, problem.title) === learningReasons.rosterMismatch
-      )
+      } else if (problem.reason === 'ROSTER_MISMATCH')
         this.error.set(
           'The recorded learners no longer match the retained group roster of this lesson.' +
             reference,

@@ -34,7 +34,11 @@ describe('Chat session contracts', () => {
   for (const [code, problem] of [
     [
       'LESSON_ACTIONS_DISABLED',
-      { code: 'DEPENDENCY_UNAVAILABLE', title: 'Carrying out assistant actions is switched off.' },
+      {
+        code: 'DEPENDENCY_UNAVAILABLE',
+        reason: 'LESSON_ACTIONS_DISABLED',
+        title: 'Carrying out assistant actions is switched off.',
+      },
     ],
     ['ACCESS_DENIED', { code: 'ACCESS_DENIED' }],
   ] as const)
@@ -55,7 +59,14 @@ describe('Chat session contracts', () => {
     const created = api.session(true);
     http
       .expectOne(url)
-      .flush({ code: 'DEPENDENCY_UNAVAILABLE' }, { status: 503, statusText: 'Unavailable' });
+      .flush(
+        {
+          code: 'DEPENDENCY_UNAVAILABLE',
+          reason: 'MODEL_DISABLED',
+          title: 'The assistant is switched off.',
+        },
+        { status: 503, statusText: 'Unavailable' },
+      );
     await expect(created).rejects.toMatchObject({ status: 503 });
     http.expectNone(url);
   });

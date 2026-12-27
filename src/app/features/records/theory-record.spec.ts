@@ -172,6 +172,26 @@ describe('Historical theory record workflow', () => {
     expect(api.theoryRecord).toHaveBeenCalledTimes(2);
     expect(page.error()).toContain('reloaded');
   });
+  it('names the roster when the confirmation is refused for that reason, whatever the title says', async () => {
+    const { page, api } = setup();
+    await page.load();
+    api.confirmTheoryRecord.mockRejectedValueOnce(
+      new HttpErrorResponse({
+        status: 422,
+        error: { code: 'BUSINESS_RULE_REJECTED', reason: 'ROSTER_MISMATCH', title: 'Reworded.' },
+      }),
+    );
+    await page.confirm();
+    expect(page.error()).toContain('no longer match the retained group roster');
+    api.confirmTheoryRecord.mockRejectedValueOnce(
+      new HttpErrorResponse({
+        status: 422,
+        error: { code: 'BUSINESS_RULE_REJECTED', reason: 'VALID_FACT_VERSION_REQUIRED' },
+      }),
+    );
+    await page.confirm();
+    expect(page.error()).toContain('The confirmation was not recorded');
+  });
   it('ignores late read responses and exposes a failed current read', async () => {
     const { page, api } = setup();
     let resolve!: (r: TheoryRecord) => void;

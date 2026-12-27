@@ -8,10 +8,10 @@ import {
 } from '../models/chat-models';
 import { Booking, SchedulingOperation } from '../models/scheduling-models';
 /**
- * What Chat states when the profile of confirmed actions is switched off. Chat answers with the code of the kind
- * of refusal (`DEPENDENCY_UNAVAILABLE`), so the sentence is the only thing that tells this refusal from an outage.
+ * The reason Chat names when the profile of confirmed actions is switched off. The code of the refusal is that of
+ * its kind (`DEPENDENCY_UNAVAILABLE`), the same as for an outage, so the reason tells the two apart.
  */
-export const actionsSwitchedOff = 'Carrying out assistant actions is switched off.';
+const actionsSwitchedOff = 'LESSON_ACTIONS_DISABLED';
 @Injectable({ providedIn: 'root' })
 export class ChatApi {
   private readonly api = inject(ApiClient);
@@ -32,9 +32,8 @@ export class ChatApi {
           true,
         );
       } catch (e) {
-        const problem = (e as { error?: { code?: string; title?: string } })?.error;
-        const switchedOff =
-          problem?.code === 'DEPENDENCY_UNAVAILABLE' && problem.title === actionsSwitchedOff;
+        const problem = (e as { error?: { code?: string; reason?: string } })?.error;
+        const switchedOff = problem?.reason === actionsSwitchedOff;
         if (!switchedOff && problem?.code !== 'ACCESS_DENIED') throw e;
       }
     }
