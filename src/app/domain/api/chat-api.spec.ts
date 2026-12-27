@@ -57,16 +57,14 @@ describe('Chat session contracts', () => {
   it('does not fall back to preview-only on any other failure', async () => {
     const { api, http } = setup();
     const created = api.session(true);
-    http
-      .expectOne(url)
-      .flush(
-        {
-          code: 'DEPENDENCY_UNAVAILABLE',
-          reason: 'MODEL_DISABLED',
-          title: 'The assistant is switched off.',
-        },
-        { status: 503, statusText: 'Unavailable' },
-      );
+    http.expectOne(url).flush(
+      {
+        code: 'DEPENDENCY_UNAVAILABLE',
+        reason: 'MODEL_DISABLED',
+        title: 'The assistant is switched off.',
+      },
+      { status: 503, statusText: 'Unavailable' },
+    );
     await expect(created).rejects.toMatchObject({ status: 503 });
     http.expectNone(url);
   });
