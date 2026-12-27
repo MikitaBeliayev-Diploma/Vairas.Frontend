@@ -184,14 +184,16 @@ export const problemMessages: Record<string, string> = {
 
 /**
  * Codes that name only the kind of refusal. User Management, Vehicle Management, Authentication, Document
- * Management, Notifications, Chat and Learning Tracking answer with them and give the reason in the `title` of
- * the response. A refused permission is not
- * among them: it is always explained in the words of this table.
+ * Management, Notifications, Chat, Learning Tracking and School Management answer with them and give the reason
+ * in the `title` of the response; the last three also name it with a code in `reason`, and a reason this table has
+ * a text for is said in that text. A refused permission is not among them: it is always explained in the words of
+ * this table.
  */
 const categoryCodes = new Set([
   'VALIDATION_FAILED',
   'NOT_FOUND',
   'RESOURCE_CONFLICT',
+  'RESOURCE_GONE',
   'BUSINESS_RULE_REJECTED',
 ]);
 

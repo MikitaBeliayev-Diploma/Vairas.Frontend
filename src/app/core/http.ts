@@ -80,8 +80,12 @@ export const apiInterceptor: HttpInterceptorFn = (request, next) => {
     }
     if (request.context.get(QUIET)) return throwError(() => error);
     const retryAfter = error.status === 429 ? error.headers.get('Retry-After') : null;
-    // The service's own reason comes first: the text of a code that names only the kind of refusal cannot know it.
+    // What exactly was refused comes first: the text for the reason a service names beside the kind, then the
+    // service's own sentence. The text of a code that names only the kind of refusal cannot know the reason.
+    const named =
+      problem?.reason && problem.reason !== problem.code ? codeMessages[problem.reason] : undefined;
     const known =
+      named ??
       statedReason(error.status, problem?.code, problem?.title) ??
       (problem?.code ? codeMessages[problem.code] : undefined);
     const detail =

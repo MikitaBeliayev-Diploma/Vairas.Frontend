@@ -105,6 +105,53 @@ describe('API request boundary', () => {
       controller.verify();
     },
   );
+  it('says the reason a service names beside the kind of refusal in the text of that reason', () => {
+    const { http, controller, feedback } = setup();
+    http.post('/api/v1/anything', {}).subscribe({ error: () => undefined });
+    controller.expectOne('/api/v1/anything').flush(
+      {
+        title: 'The invitation is no longer pending.',
+        code: 'RESOURCE_GONE',
+        reason: 'INVITATION_TERMINAL',
+        correlationId: 'test-reference',
+      },
+      { status: 410, statusText: 'Gone' },
+    );
+    expect(feedback.error()).toContain('already accepted, revoked or has expired');
+    expect(feedback.error()).not.toContain('no longer pending');
+    controller.verify();
+  });
+  it('says a reason it has no text for in the sentence of the service', () => {
+    const { http, controller, feedback } = setup();
+    http.post('/api/v1/anything', {}).subscribe({ error: () => undefined });
+    controller.expectOne('/api/v1/anything').flush(
+      {
+        title: 'The invitation has expired.',
+        code: 'RESOURCE_GONE',
+        reason: 'INVITATION_EXPIRED',
+        correlationId: 'test-reference',
+      },
+      { status: 410, statusText: 'Gone' },
+    );
+    expect(feedback.error()).toContain('The invitation has expired.');
+    controller.verify();
+  });
+  it('keeps the sentence of the service when the reason only repeats the kind of refusal', () => {
+    const { http, controller, feedback } = setup();
+    http.post('/api/v1/anything', {}).subscribe({ error: () => undefined });
+    controller.expectOne('/api/v1/anything').flush(
+      {
+        title: 'A group needs a name.',
+        code: 'BUSINESS_RULE_REJECTED',
+        reason: 'BUSINESS_RULE_REJECTED',
+        correlationId: 'test-reference',
+      },
+      { status: 422, statusText: 'Rejected' },
+    );
+    expect(feedback.error()).toContain('A group needs a name.');
+    expect(feedback.error()).not.toContain('scheduling rule');
+    controller.verify();
+  });
   it('keeps the text of the code when the title repeats the kind of refusal', () => {
     const { http, controller, feedback } = setup();
     http.post('/api/v1/anything', {}).subscribe({ error: () => undefined });
