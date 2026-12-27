@@ -58,6 +58,10 @@ export const problemMessages: Record<string, string> = {
   PLANNING_HORIZON_EXCEEDED: 'The planning period is too long. Choose a shorter period.',
   PLANNING_LIMIT_EXCEEDED:
     'The request is too large to plan at once. Split it into smaller requests.',
+  REMAINDER_NOT_PLANNABLE:
+    'The training left does not divide into lessons of the configured length, and a shorter final lesson is not allowed. Change the lesson policy of the programme.',
+  INVALID_PLANNING_POLICY:
+    'The lesson planning policy of the programme version is not usable. Check the lesson length and the shortest final lesson.',
   REQUEST_NOT_SUBMITTED: 'Submit the request before generating a proposal.',
   REQUEST_STALE:
     'This request is out of date because a group, a rule, a resource or a reservation changed. Edit the draft and submit it again.',
