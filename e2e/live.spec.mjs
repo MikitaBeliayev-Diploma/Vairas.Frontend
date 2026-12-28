@@ -275,7 +275,7 @@ function vilniusLocal(date) {
 // An administrator sees people by name (Synthetic <role> in the scenario data); without a name the page shows the
 // short identifier. Either label identifies the same person.
 const person = (kind, id, lastName) =>
-  new RegExp('^(?:' + kind + ' ' + id.slice(0, 8) + '|Synthetic ' + lastName + ')');
+  new RegExp('^(?:' + kind + ' ' + id.slice(0, 8) + '|Synthetic ' + lastName + ')$');
 const learnerLabel = () => person('Learner', state.participants.studentId, 'student');
 
 test(
