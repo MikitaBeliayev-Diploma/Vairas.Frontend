@@ -49,7 +49,11 @@
       @for (message of messages(); track message.messageId) {
         <article class="chat-message" [class.user-message]="message.role === 'user'">
           <small>{{ message.role === 'user' ? 'You' : 'Vairas Assistant' }}</small>
-          <p>{{ message.text }}</p>
+          @if (message.role === 'user') {
+            <p>{{ message.text }}</p>
+          } @else {
+            <div class="chat-markdown" [innerHTML]="message.text | markdown"></div>
+          }
         </article>
       }
       @if (busy()) {

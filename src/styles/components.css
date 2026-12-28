@@ -899,6 +899,73 @@ nav a.active {
   overflow-wrap: anywhere;
 }
 
+.chat-markdown {
+  margin-top: 0.5rem;
+  font-size: 0.91rem;
+  overflow-wrap: anywhere;
+}
+
+.chat-markdown > :first-child {
+  margin-top: 0;
+}
+
+.chat-markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.chat-markdown p,
+.chat-markdown ul,
+.chat-markdown ol,
+.chat-markdown pre,
+.chat-markdown table {
+  margin: 0.5rem 0;
+}
+
+.chat-markdown ul,
+.chat-markdown ol {
+  padding-left: 1.3rem;
+}
+
+.chat-markdown h1,
+.chat-markdown h2,
+.chat-markdown h3,
+.chat-markdown h4 {
+  margin: 0.8rem 0 0.4rem;
+  font-size: 1rem;
+}
+
+.chat-markdown code {
+  padding: 0.05rem 0.3rem;
+  border-radius: 0.3rem;
+  background: var(--p-content-hover-background);
+  font-size: 0.85em;
+}
+
+.chat-markdown pre {
+  padding: 0.7rem;
+  border-radius: 0.5rem;
+  background: var(--p-content-hover-background);
+  overflow-x: auto;
+}
+
+.chat-markdown pre code {
+  padding: 0;
+  background: none;
+}
+
+.chat-markdown table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+.chat-markdown th,
+.chat-markdown td {
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--p-content-border-color);
+  text-align: left;
+}
+
 .chat-message.user-message {
   margin-left: auto;
   background: var(--p-content-hover-background);
