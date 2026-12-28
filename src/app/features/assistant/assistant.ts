@@ -16,6 +16,7 @@ import { Feedback } from '../../core/feedback';
 import { ActionPreview, ChatMessage } from '../../domain/models/chat-models';
 import { PageHeader } from '../../shared/page-header';
 import { Icon } from '../../shared/icon';
+import { MarkdownPipe } from '../../shared/markdown';
 import { ActionConfirmation } from './action-confirmation';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
@@ -29,6 +30,7 @@ import { problemOf } from '../records/theory-attendance';
     InputTextModule,
     PageHeader,
     Icon,
+    MarkdownPipe,
     ActionConfirmation,
   ],
   templateUrl: './assistant.html',
